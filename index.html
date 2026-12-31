@@ -808,5 +808,38 @@ applyLanguage();
 })();
 </script>
 
+<script>
+(function(){
+  const button = document.querySelector('button[onclick="restore()"]');
+  const picker = document.createElement('input');
+  picker.type = 'file';
+  picker.accept = '.json,application/json';
+  picker.hidden = true;
+  const choose = document.createElement('button');
+  choose.type = 'button';
+  choose.className = 'secondary';
+  function label(){
+    choose.textContent = document.documentElement.lang === 'en'
+      ? 'Choose Backup File' : 'ब्याकअप फाइल छान्नुहोस्';
+  }
+  label();
+  document.getElementById('appLanguage').addEventListener('change', label);
+  button.before(choose, picker);
+  choose.onclick = () => picker.click();
+  picker.onchange = async () => {
+    const file = picker.files[0];
+    if (!file) return;
+    try {
+      document.getElementById('backupText').value = await file.text();
+      restore();
+    } catch (e) {
+      alert('Backup file could not be read / फाइल पढ्न सकिएन।');
+    } finally {
+      picker.value = '';
+    }
+  };
+})();
+</script>
+
 </body>
 </html>
