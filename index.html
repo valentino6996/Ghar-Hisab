@@ -101,7 +101,7 @@ main > .grid {
 <option value="JPY">🇯🇵 जापानी येन</option>
 <option value="NPR">🇳🇵 नेपाली रुपैयाँ</option>
 </select>
-<input type="month" id="month">
+<input type="text" id="month" readonly aria-label="Gregorian month" inputmode="none">
 </div>
 <div id="profileEditor" class="card hidden"><h2>प्रोफाइल</h2><input id="profileName" placeholder="नाम" maxlength="80"><button id="photoChoose" class="secondary">फोटो छान्नुहोस्</button><input id="photoInput" type="file" accept="image/*" style="display:none"><button id="profileSave">सेभ गर्नुहोस्</button><button id="profileCancel" class="secondary">रद्द गर्नुहोस्</button></div>
 <div class="hero"><button id="privacy" type="button" style="float:right;width:48px;margin:0;padding:8px" aria-label="Hide balances"></button>
@@ -130,7 +130,7 @@ main > .grid {
 <div class="card">
 <h2 id="formTitle">नयाँ हिसाब</h2>
 <form id="form">
-<input type="date" id="date" required>
+<input type="text" id="date" readonly aria-label="Gregorian date" inputmode="none">
 <select id="type">
 <option value="income">आम्दानी</option>
 <option value="expense">खर्च</option>
@@ -220,8 +220,9 @@ alert('पुरानो डाटा पढ्न सकिएन। डाट
 }
 
 const now=new Date();
-const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
-$('date').value=today;
+function localToday(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+const today=localToday();
+$('date').value=localToday();
 $('month').value=today.slice(0,7);
 
 function currency(){return $('currency').value}
@@ -348,7 +349,7 @@ if(!rows.length)$('history').textContent='कुनै हिसाब छैन
 function resetForm(){
 editing=null;
 $('form').reset();
-$('date').value=today;
+$('date').value=localToday();
 $('formTitle').textContent='नयाँ हिसाब';
 }
 
@@ -865,5 +866,72 @@ $('appLanguage').addEventListener('change',()=>{privacy();greet();});
 render();setInterval(greet,1000);
 })();
 </script>
+
+<style>
+html,body{overscroll-behavior-y:contain}
+#calendarDialog{background:#1b2638;color:white;border:1px solid #475569;border-radius:18px;width:min(90vw,360px)}
+#calendarDialog::backdrop{background:#0009}
+#pullStatus{position:fixed;top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);z-index:100;background:#164e63;color:white;padding:10px 18px;border-radius:20px;pointer-events:none}
+</style>
+<dialog id="calendarDialog">
+<h2>Calendar (AD)</h2>
+<label>Year</label><input id="calYear" type="number" min="1900" max="9999" step="1">
+<label>Month</label><select id="calMonth"></select>
+<div id="calDayRow"><label>Day</label><select id="calDay"></select></div>
+<button id="calApply" type="button">OK</button>
+<button id="calToday" type="button" class="secondary">Today / Reset</button>
+<button id="calCancel" type="button" class="secondary">Cancel</button>
+</dialog>
+<div id="pullStatus" hidden role="status"></div>
+<script>
+(()=>{
+const dialog=$('calendarDialog'), year=$('calYear'), month=$('calMonth'), day=$('calDay');
+let target;
+const pad=n=>String(n).padStart(2,'0');
+for(let i=1;i<=12;i++)month.add(new Option(new Intl.DateTimeFormat('en-US',{month:'long',calendar:'gregory',timeZone:'UTC'}).format(new Date(Date.UTC(2027,i-1,1))),i));
+function days(){
+ const old=Number(day.value)||1,y=Number(year.value),m=Number(month.value);
+ const n=Number.isInteger(y)&&y>=1900&&y<=9999?new Date(y,m,0).getDate():31;
+ day.replaceChildren();for(let i=1;i<=n;i++)day.add(new Option(pad(i),i));
+ day.value=Math.min(old,n);
+}
+year.oninput=month.onchange=days;
+function open(id){
+ target=$(id);const [y,m,d]=target.value.split('-').map(Number);
+ year.value=y;month.value=m;days();day.value=d||1;
+ $('calDayRow').hidden=id==='month';dialog.showModal();
+}
+function commit(value){target.value=value;target.dispatchEvent(new Event('change',{bubbles:true}));dialog.close();}
+$('month').onclick=()=>open('month');$('date').onclick=()=>open('date');
+$('calApply').onclick=()=>{
+ if(!year.reportValidity()||!year.value)return;
+ commit(year.value+'-'+pad(month.value)+(target.id==='date'?'-'+pad(day.value):''));
+};
+$('calToday').onclick=()=>commit(target.id==='date'?localToday():localToday().slice(0,7));
+$('calCancel').onclick=()=>dialog.close();
+let start=null, distance=0, busy=false;
+const status=$('pullStatus');
+document.addEventListener('touchstart',e=>{
+ start=null;distance=0;
+ if(e.touches.length===1&&window.scrollY<=0&&!dialog.open&&!e.target.closest('input,select,button,textarea'))start={x:e.touches[0].clientX,y:e.touches[0].clientY};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+ if(!start||busy||e.touches.length!==1)return;
+ const t=e.touches[0];distance=t.clientY-start.y;
+ if(Math.abs(t.clientX-start.x)>45||distance<0){start=null;status.hidden=true;return;}
+ if(distance>15){if(e.cancelable)e.preventDefault();status.hidden=false;status.textContent=distance>=85?'Release to refresh':'Pull to refresh';}
+},{passive:false});
+document.addEventListener('touchcancel',()=>{start=null;status.hidden=true;});
+document.addEventListener('touchend',async()=>{
+ if(!start)return;start=null;
+ if(distance<85){status.hidden=true;return;}
+ busy=true;status.hidden=false;status.textContent='Refreshing…';
+ try{
+ if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update().catch(()=>{});}
+ }finally{location.reload();}
+});
+})();
+</script>
+
 </body>
 </html>
