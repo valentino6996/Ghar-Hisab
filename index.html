@@ -119,8 +119,8 @@ body.light #brandHeader,body.light #home .profileHeader{background:#fff;color:#1
 body.light #brandHeader #quickTools button{color:#172033;background:#e2e8f0}
 body.light #brandHeader #quickTools #openPrefs{background:transparent}
 @media print{#brandHeader{display:none!important}}
-</style></head>
-<body><section id="cloudGate" style="max-width:420px;margin:40px auto;padding:20px"><h1>घर हिसाब प्रो</h1><p id="cloudStatus" role="status">Connecting…</p><input id="cloudEmail" type="email" placeholder="Email"><input id="cloudPassword" type="password" placeholder="Password" autocomplete="current-password"><button id="cloudLogin">Email Login</button><button id="cloudSignup">Create account</button><button id="cloudGoogle">Google Login</button><button id="cloudReset" class="secondary">Reset password</button></section><style>body:not(.cloudReady) main,body:not(.cloudReady) nav{display:none!important}</style>
+</style><style>#startupLoader{position:fixed;inset:0;z-index:9999;background:#0f172a;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}#startupLoader[hidden],#cloudGate[hidden]{display:none!important}.startupRing{width:48px;height:48px;border:4px solid #334155;border-top-color:#2dd4bf;border-radius:50%;animation:startupSpin .8s linear infinite}@keyframes startupSpin{to{transform:rotate(360deg)}}#deleteDialog{background:#1b2638;color:white;border:1px solid #475569;border-radius:20px;padding:22px;width:min(85vw,360px)}#deleteDialog::backdrop{background:#0009}#deleteDialog button{flex:1}body.light #deleteDialog{background:white;color:#172033}</style></head>
+<body><div id="startupLoader" role="status" aria-label="Loading"><div class="startupRing"></div><strong>घर हिसाब प्रो</strong><small>Loading…</small></div><section hidden id="cloudGate" style="max-width:420px;margin:40px auto;padding:20px"><h1>घर हिसाब प्रो</h1><p id="cloudStatus" role="status">Connecting…</p><input id="cloudEmail" type="email" placeholder="Email"><input id="cloudPassword" type="password" placeholder="Password" autocomplete="current-password"><button id="cloudLogin">Email Login</button><button id="cloudSignup">Create account</button><button id="cloudGoogle">Google Login</button><button id="cloudReset" class="secondary">Reset password</button></section><style>body:not(.cloudReady) main,body:not(.cloudReady) nav{display:none!important}</style>
 <main>
 <header id="brandHeader"><img src="./icon-192.png" alt="" width="44" height="44"><div id="brandIdentity"><h1>घर हिसाब प्रो</h1><small>Personal Finance Manager</small></div></header>
 
@@ -366,8 +366,8 @@ window.scrollTo(0,0);
 const del=document.createElement('button');
 del.textContent='मेटाउने';
 del.className='danger';
-del.onclick=()=>{
-if(confirm(tr('यो हिसाब मेटाउने हो?'))&&save(records.filter(x=>x.id!==r.id))){
+del.onclick=async()=>{
+if(await confirmDelete()&&save(records.filter(x=>x.id!==r.id))){
 resetForm();render();
 }
 };
@@ -761,19 +761,20 @@ report();
 const words = {"अहिलेसम्मको कुल बाँकी रकम": "Total Balance", "अघिल्ला महिनाको जम्मा बचत": "Previous Month Savings", "यो महिनाको बाँकी रकम": "Monthly Balance", "महिनाको बाँकी रकम": "Monthly Balance", "जापानी येन": "Japanese Yen", "नेपाली रुपैयाँ": "Nepalese Rupee", "आम्दानी": "Income", "खर्च": "Expense", "मासिक बजेट": "Monthly Budget", "खर्चको ग्राफ": "Expense Chart", "नयाँ हिसाब": "New Transaction", "हिसाब सच्याउनुहोस्": "Edit Transaction", "तलब": "Salary", "खाना": "Food", "कोठाभाडा": "Rent", "बिजुली / पानी": "Utilities", "यातायात": "Transport", "किनमेल": "Shopping", "स्वास्थ्य": "Health", "मनोरञ्जन": "Entertainment", "परिवार": "Family", "ऋण": "Loan", "अन्य": "Other", "विवरण": "Description", "रकम": "Amount", "सेभ गर्नुहोस्": "Save", "रद्द गर्नुहोस्": "Cancel", "हिसाबको इतिहास": "Transaction History", "हिसाब खोज्नुहोस्": "Search Transactions", "साप्ताहिक रिपोर्ट": "Weekly Report", "दैनिक रिपोर्ट": "Daily Report", "मासिक रिपोर्ट": "Monthly Report", "वार्षिक रिपोर्ट": "Yearly Report", "विस्तृत दैनिक रिपोर्ट": "Detailed Daily Report", "विस्तृत साप्ताहिक रिपोर्ट": "Detailed Weekly Report", "विस्तृत वार्षिक रिपोर्ट": "Detailed Yearly Report", "विस्तृत मासिक रिपोर्ट": "Detailed Monthly Report", "बचत र बजेट": "Savings and Budget", "मासिक खर्चको बजेट": "Monthly Expense Budget", "बचतको लक्ष्य": "Savings Goal", "लक्ष्य सेभ गर्नुहोस्": "Save Goals", "डाटा ब्याकअप": "Data Backup", "ब्याकअप डाउनलोड": "Download Backup", "ब्याकअप कपी": "Copy Backup", "ब्याकअप कोड": "Backup Code", "ब्याकअप पुनःस्थापना": "Restore Backup", "ब्राउजरको डाटा मेटाउनुअघि ब्याकअप राख्नुहोस्।": "Back up before clearing browser data.", "बजेट तोकिएको छैन": "No budget set", "लक्ष्य तोकिएको छैन": "No goal set", "सच्याउने": "Edit", "मेटाउने": "Delete", "कुनै हिसाब छैन।": "No transactions", "रिपोर्ट उपलब्ध छैन।": "No reports available", "हिसाब छैन": "No transactions", "PDF सेभ गर्नुहोस्": "Save PDF", "महिना": "Month", "मिति": "Date", "प्रकार": "Type", "शीर्षक": "Category", "बाँकी": "Balance", "हिसाब": "Transactions", "रिपोर्ट": "Reports", "लक्ष्य": "Goals", "ब्याकअप फाइल छान्नुहोस्": "Choose Backup File", "फाइल छानिएको छैन": "No file selected", "ब्याकअप पुनःस्थापना भयो।": "Backup restored.", "ब्याकअप फाइल मिलेन वा सेभ भएन।": "Invalid backup or save failed.", "अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?": "Replace current records with backup?", "प्रोफाइल": "Profile", "नाम": "Name", "फोटो छान्नुहोस्": "Choose photo", "शुभ प्रभात": "Good morning", "शुभ अपराह्न": "Good afternoon", "शुभ सन्ध्या": "Good evening", "रकम लुकाउनुहोस्": "Hide balances", "रकम देखाउनुहोस्": "Show balances", "Home": "Home", "यो हिसाब मेटाउने हो?": "Delete this transaction?", "लक्ष्य सेभ भयो।": "Goals saved.", "सेभ भएन।": "Save failed.", "डाटा सेभ भएन।": "Data could not be saved."};
 const japanese = {"अहिलेसम्मको कुल बाँकी रकम": "総残高", "अघिल्ला महिनाको जम्मा बचत": "前月の貯蓄", "यो महिनाको बाँकी रकम": "月間残高", "महिनाको बाँकी रकम": "月間残高", "जापानी येन": "日本円", "नेपाली रुपैयाँ": "ネパールルピー", "आम्दानी": "収入", "खर्च": "支出", "मासिक बजेट": "月間予算", "खर्चको ग्राफ": "支出グラフ", "नयाँ हिसाब": "新規取引", "हिसाब सच्याउनुहोस्": "取引を編集", "तलब": "給与", "खाना": "食費", "कोठाभाडा": "家賃", "बिजुली / पानी": "光熱費", "यातायात": "交通費", "किनमेल": "買い物", "स्वास्थ्य": "医療", "मनोरञ्जन": "娯楽", "परिवार": "家族", "ऋण": "借入", "अन्य": "その他", "विवरण": "詳細", "रकम": "金額", "सेभ गर्नुहोस्": "保存", "रद्द गर्नुहोस्": "キャンセル", "हिसाबको इतिहास": "取引履歴", "हिसाब खोज्नुहोस्": "取引を検索", "साप्ताहिक रिपोर्ट": "週次レポート", "दैनिक रिपोर्ट": "日次レポート", "मासिक रिपोर्ट": "月次レポート", "वार्षिक रिपोर्ट": "年次レポート", "विस्तृत दैनिक रिपोर्ट": "詳細日次レポート", "विस्तृत साप्ताहिक रिपोर्ट": "詳細週次レポート", "विस्तृत वार्षिक रिपोर्ट": "詳細年次レポート", "विस्तृत मासिक रिपोर्ट": "詳細月次レポート", "बचत र बजेट": "貯蓄と予算", "मासिक खर्चको बजेट": "月間支出予算", "बचतको लक्ष्य": "貯蓄目標", "लक्ष्य सेभ गर्नुहोस्": "目標を保存", "डाटा ब्याकअप": "データバックアップ", "ब्याकअप डाउनलोड": "バックアップをダウンロード", "ब्याकअप कपी": "バックアップをコピー", "ब्याकअप कोड": "バックアップコード", "ब्याकअप पुनःस्थापना": "バックアップを復元", "ब्राउजरको डाटा मेटाउनुअघि ब्याकअप राख्नुहोस्।": "ブラウザのデータを消去する前にバックアップしてください。", "बजेट तोकिएको छैन": "予算未設定", "लक्ष्य तोकिएको छैन": "目標未設定", "सच्याउने": "編集", "मेटाउने": "削除", "कुनै हिसाब छैन।": "取引がありません", "रिपोर्ट उपलब्ध छैन।": "レポートがありません", "हिसाब छैन": "取引なし", "PDF सेभ गर्नुहोस्": "PDFを保存", "महिना": "月", "मिति": "日付", "प्रकार": "種類", "शीर्षक": "分類", "बाँकी": "残高", "हिसाब": "取引", "रिपोर्ट": "レポート", "लक्ष्य": "目標", "ब्याकअप फाइल छान्नुहोस्": "バックアップファイルを選択", "फाइल छानिएको छैन": "ファイル未選択", "ब्याकअप पुनःस्थापना भयो।": "復元しました。", "ब्याकअप फाइल मिलेन वा सेभ भएन।": "バックアップが無効か保存に失敗しました。", "अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?": "現在のデータをバックアップで置き換えますか？", "प्रोफाइल": "プロフィール", "नाम": "名前", "फोटो छान्नुहोस्": "写真を選択", "शुभ प्रभात": "おはようございます", "शुभ अपराह्न": "こんにちは", "शुभ सन्ध्या": "こんばんは", "रकम लुकाउनुहोस्": "残高を非表示", "रकम देखाउनुहोस्": "残高を表示", "Home": "ホーム", "यो हिसाब मेटाउने हो?": "この取引を削除しますか？", "लक्ष्य सेभ भयो।": "目標を保存しました。", "सेभ भएन।": "保存に失敗しました。", "डाटा सेभ भएन।": "データを保存できませんでした。"};
 
+const vietnamese = {"अहिलेसम्मको कुल बाँकी रकम": "Tổng số dư", "अघिल्ला महिनाको जम्मा बचत": "Tiết kiệm tháng trước", "यो महिनाको बाँकी रकम": "Số dư tháng này", "महिनाको बाँकी रकम": "Số dư tháng", "जापानी येन": "Yên Nhật", "नेपाली रुपैयाँ": "Rupee Nepal", "आम्दानी": "Thu nhập", "खर्च": "Chi tiêu", "मासिक बजेट": "Ngân sách tháng", "खर्चको ग्राफ": "Biểu đồ chi tiêu", "नयाँ हिसाब": "Giao dịch mới", "हिसाब सच्याउनुहोस्": "Sửa giao dịch", "तलब": "Lương", "खाना": "Ăn uống", "कोठाभाडा": "Tiền thuê nhà", "बिजुली / पानी": "Điện / nước", "यातायात": "Đi lại", "किनमेल": "Mua sắm", "स्वास्थ्य": "Sức khỏe", "मनोरञ्जन": "Giải trí", "परिवार": "Gia đình", "ऋण": "Khoản vay", "अन्य": "Khác", "विवरण": "Mô tả", "रकम": "Số tiền", "सेभ गर्नुहोस्": "Lưu", "रद्द गर्नुहोस्": "Hủy", "हिसाबको इतिहास": "Lịch sử giao dịch", "हिसाब खोज्नुहोस्": "Tìm giao dịch", "साप्ताहिक रिपोर्ट": "Báo cáo tuần", "दैनिक रिपोर्ट": "Báo cáo ngày", "मासिक रिपोर्ट": "Báo cáo tháng", "वार्षिक रिपोर्ट": "Báo cáo năm", "विस्तृत दैनिक रिपोर्ट": "Báo cáo ngày chi tiết", "विस्तृत साप्ताहिक रिपोर्ट": "Báo cáo tuần chi tiết", "विस्तृत वार्षिक रिपोर्ट": "Báo cáo năm chi tiết", "विस्तृत मासिक रिपोर्ट": "Báo cáo tháng chi tiết", "बचत र बजेट": "Tiết kiệm và ngân sách", "मासिक खर्चको बजेट": "Ngân sách chi tiêu tháng", "बचतको लक्ष्य": "Mục tiêu tiết kiệm", "लक्ष्य सेभ गर्नुहोस्": "Lưu mục tiêu", "डाटा ब्याकअप": "Sao lưu dữ liệu", "ब्याकअप डाउनलोड": "Tải bản sao lưu", "ब्याकअप कपी": "Sao chép bản sao lưu", "ब्याकअप कोड": "Mã sao lưu", "ब्याकअप पुनःस्थापना": "Khôi phục bản sao lưu", "ब्राउजरको डाटा मेटाउनुअघि ब्याकअप राख्नुहोस्।": "Hãy sao lưu trước khi xóa dữ liệu trình duyệt.", "बजेट तोकिएको छैन": "Chưa đặt ngân sách", "लक्ष्य तोकिएको छैन": "Chưa đặt mục tiêu", "सच्याउने": "Sửa", "मेटाउने": "Xóa", "कुनै हिसाब छैन।": "Không có giao dịch", "रिपोर्ट उपलब्ध छैन।": "Không có báo cáo", "हिसाब छैन": "Không có giao dịch", "PDF सेभ गर्नुहोस्": "Lưu PDF", "महिना": "Tháng", "मिति": "Ngày", "प्रकार": "Loại", "शीर्षक": "Danh mục", "बाँकी": "Số dư", "हिसाब": "Giao dịch", "रिपोर्ट": "Báo cáo", "लक्ष्य": "Mục tiêu", "ब्याकअप फाइल छान्नुहोस्": "Chọn tệp sao lưu", "फाइल छानिएको छैन": "Chưa chọn tệp", "ब्याकअप पुनःस्थापना भयो।": "Đã khôi phục bản sao lưu.", "ब्याकअप फाइल मिलेन वा सेभ भएन।": "Bản sao lưu không hợp lệ hoặc lưu thất bại.", "अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?": "Thay dữ liệu hiện tại bằng bản sao lưu?", "प्रोफाइल": "Hồ sơ", "नाम": "Tên", "फोटो छान्नुहोस्": "Chọn ảnh", "शुभ प्रभात": "Chào buổi sáng", "शुभ अपराह्न": "Chào buổi chiều", "शुभ सन्ध्या": "Chào buổi tối", "रकम लुकाउनुहोस्": "Ẩn số dư", "रकम देखाउनुहोस्": "Hiện số dư", "Home": "Trang chủ", "यो हिसाब मेटाउने हो?": "Bạn có chắc muốn xóa giao dịch này không?", "लक्ष्य सेभ भयो।": "Đã lưu mục tiêu.", "सेभ भएन।": "Lưu thất bại.", "डाटा सेभ भएन।": "Không thể lưu dữ liệu.", "Settings": "Cài đặt", "Profile": "Hồ sơ", "Language": "Ngôn ngữ", "Appearance": "Giao diện", "Dark": "Tối", "Light": "Sáng", "Password reset email": "Email đặt lại mật khẩu", "Download backup": "Tải bản sao lưu", "Close": "Đóng", "Notifications": "Thông báo", "Salary reminder (25th)": "Nhắc ngày lương (25)", "Daily accounting reminder": "Nhắc ghi chép hằng ngày", "Budget exceeded alert": "Cảnh báo vượt ngân sách", "Save reminders": "Lưu nhắc nhở", "Email Login": "Đăng nhập email", "Create account": "Tạo tài khoản", "Google Login": "Đăng nhập Google", "Reset password": "Đặt lại mật khẩu", "Login to continue": "Đăng nhập để tiếp tục", "Loading cloud data…": "Đang tải dữ liệu…", "Sync now": "Đồng bộ ngay", "Import old local data": "Nhập dữ liệu cũ", "Logout": "Đăng xuất", "Calendar (AD)": "Lịch dương", "Year": "Năm", "Month": "Tháng", "Day": "Ngày", "Today / Reset": "Hôm nay / Đặt lại", "Cancel": "Hủy", "Password": "Mật khẩu", "Email": "Email", "Personal Finance Manager": "Quản lý tài chính cá nhân"};
 let lang = localStorage.getItem('gharHisabLang') || 'ne';
 
 const select = document.createElement('select');
 select.id = 'appLanguage'; select.setAttribute('aria-label','Language');
 select.innerHTML = `
 <option value="ne">🇳🇵</option>
-<option value="en">🇬🇧</option><option value="ja">🇯🇵</option>
+<option value="en">🇬🇧</option><option value="ja">🇯🇵</option><option value="vi">🇻🇳</option>
 `;
 $('languageSlot').append(select);
 select.value = lang;
 if(!select.value){lang='ne';select.value=lang;}
 const slot=$('languageSlot');
-const choices=[['ne','🇳🇵','नेपाली'],['en','🇬🇧','English'],['ja','🇯🇵','日本語']];
+const choices=[['ne','🇳🇵','नेपाली'],['en','🇬🇧','English'],['ja','🇯🇵','日本語'],['vi','🇻🇳','Tiếng Việt']];
 const toggle=document.createElement('button');toggle.type='button';toggle.id='languageToggle';toggle.setAttribute('aria-label','Choose language');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','languageMenu');
 const menu=document.createElement('div');menu.id='languageMenu';menu.hidden=true;
 function closeMenu(){menu.hidden=true;toggle.setAttribute('aria-expanded','false');if(slot.contains(document.activeElement))document.activeElement.blur();}
@@ -787,7 +788,7 @@ document.addEventListener('click',outsideLanguage,true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){closeMenu();toggle.focus();}});
 select.addEventListener('change',syncMenu);
 
-const keys = Object.keys(words)
+const keys = [...new Set([...Object.keys(words),...Object.keys(vietnamese)])]
 .sort((a,b)=>b.length-a.length);
 
 const originals = new WeakMap();
@@ -796,7 +797,7 @@ function translate(text){
 if(lang === 'ne') return text;
 const pattern = new RegExp(
 keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
-return text.replace(pattern,k=>(lang==="ja"?japanese[k]:words[k])||k);
+return text.replace(pattern,k=>(lang==="vi"?vietnamese[k]:lang==="ja"?japanese[k]:words[k])||k);
 }
 
 document.querySelectorAll('#category option').forEach(o=>{
@@ -876,7 +877,7 @@ function privacy(){
 function greet(){
  const zone=currency()==='JPY'?'Asia/Tokyo':'Asia/Kathmandu';
  const now=new Date(); const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).format(now));
- const locale=({ne:'ne-NP',en:'en-GB',ja:'ja-JP'})[$('appLanguage').value]||'ne-NP';
+ const locale=({ne:'ne-NP',en:'en-GB',ja:'ja-JP',vi:'vi-VN'})[$('appLanguage').value]||'ne-NP';
  $('profileClock').textContent=new Intl.DateTimeFormat(locale,{timeZone:zone,calendar:'gregory',weekday:'short',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(now);
  $('greeting').textContent=tr(h<12?'शुभ प्रभात':h<18?'शुभ अपराह्न':'शुभ सन्ध्या');
  $('profileNameDisplay').textContent=(window.cloudProfile||profile).name||'';
@@ -1065,17 +1066,17 @@ action('cloudImport',async()=>{
  records=old.map(r=>({...r,currency:r.currency||'JPY',category:r.category||(r.type==='income'?'तलब':'अन्य')}));settings=oldSettings;loadGoals();render();await push();
 });
 onAuthStateChanged(auth,async user=>{
- const e=++epoch;ready=false;ref=null;document.body.classList.remove('cloudReady');$('cloudGate').hidden=false;
+ const e=++epoch;ready=false;ref=null;document.body.classList.remove('cloudReady');$('cloudGate').hidden=true;$('startupLoader').hidden=false;
  records=[];settings={};window.cloudProfile={};resetForm();loadGoals();render();
- if(!user){status.textContent='Login to continue';return;}
+ if(!user){$('startupLoader').hidden=true;$('cloudGate').hidden=false;status.textContent='Login to continue';return;}
  status.textContent='Loading cloud data…';
  try{
  const target=doc(db,'users',user.uid,'data','account');const d=await getDocFromServer(target);if(e!==epoch)return;
  const data=d.exists()?JSON.parse(d.data().payload):{records:[],settings:{},profile:{}};
  if(!Array.isArray(data.records))throw Error('Invalid cloud data');
  records=data.records;settings=data.settings||{};window.cloudProfile=data.profile||{};version=d.data()?.version||0;ref=target;last=snapshot();ready=true;
- $('cloudAccount').textContent=user.email||user.uid;sync.textContent='Cloud loaded ✓';$('cloudGate').hidden=true;document.body.classList.add('cloudReady');loadGoals();show('home');
- }catch(err){error(err);}
+ $('cloudAccount').textContent=user.email||user.uid;sync.textContent='Cloud loaded ✓';$('cloudGate').hidden=true;$('startupLoader').hidden=true;document.body.classList.add('cloudReady');loadGoals();show('home');
+ }catch(err){$('startupLoader').hidden=true;$('cloudGate').hidden=false;error(err);}
 });
 setInterval(()=>{if(ready&&!busy&&snapshot()!==last)push().catch(()=>{});},1500);
 window.addEventListener('beforeunload',e=>{if(ready&&snapshot()!==last){e.preventDefault();e.returnValue='';}});
@@ -1083,7 +1084,7 @@ window.addEventListener('beforeunload',e=>{if(ready&&snapshot()!==last){e.preven
 <style>
 #quickTools{display:flex;gap:5px;align-items:center}#quickTools button{width:38px;padding:6px;margin:0;background:transparent;color:inherit;font-size:20px}#preferencesPanel,#noticePanel{position:fixed;inset:0;z-index:100;background:#0009;overflow:auto;padding:20px} .prefBox{max-width:480px;margin:20px auto;background:#1b2638;padding:18px;border-radius:20px}.prefBox label{display:block}.prefBox input[type=checkbox]{width:auto}body.light{background:#f1f5f9;color:#172033;color-scheme:light}body.light .card,body.light .prefBox,body.light nav{background:#fff;color:#172033}body.light input,body.light select,body.light textarea{background:#fff;color:#172033}body.light small,body.light label{color:#475569}body.light .hero small{color:white}body.light .hero{color:white}body.light .green{color:#15803d}body.light .red{color:#be123c}body.light #reports .rSummary div{background:#e2e8f0}body.light #reports .rTabs{background:#e2e8f0}
 </style>
-<div id="preferencesPanel" hidden><div class="prefBox"><h2>⚙ Settings</h2><button id="prefProfile">Profile</button><label>Language<select id="prefLang"><option value="ne">नेपाली</option><option value="en">English</option><option value="ja">日本語</option></select></label><label>Appearance<select id="prefTheme"><option value="dark">Dark</option><option value="light">Light</option></select></label><button id="prefReset">Password reset email</button><button id="prefBackup">Download backup</button><div id="prefCloud"></div><button id="prefClose" class="secondary">Close</button></div></div>
+<div id="preferencesPanel" hidden><div class="prefBox"><h2>⚙ Settings</h2><button id="prefProfile">Profile</button><label>Language<select id="prefLang"><option value="ne">नेपाली</option><option value="en">English</option><option value="ja">日本語</option><option value="vi">Tiếng Việt</option></select></label><label>Appearance<select id="prefTheme"><option value="dark">Dark</option><option value="light">Light</option></select></label><button id="prefReset">Password reset email</button><button id="prefBackup">Download backup</button><div id="prefCloud"></div><button id="prefClose" class="secondary">Close</button></div></div>
 <div id="noticePanel" hidden><div class="prefBox"><h2>🔔 Notifications</h2><label><input id="salaryReminder" type="checkbox"> Salary reminder (25th)</label><label><input id="dailyReminder" type="checkbox"> Daily accounting reminder</label><input id="reminderTime" type="time"><label><input id="budgetReminder" type="checkbox"> Budget exceeded alert</label><button id="noticeSave">Save reminders</button><div id="noticeList" role="status"></div><small>Reminders appear inside the app only; background push is not enabled.</small><button id="noticeClose" class="secondary">Close</button></div></div>
 <script>
 (()=>{const tools=document.createElement('div');tools.id='quickTools';tools.innerHTML='<button type="button" id="openNotice" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button><button type="button" id="openPrefs" aria-label="Settings"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>';$('brandHeader').append(tools);
@@ -1094,32 +1095,5 @@ function prefs(){return settings.reminders||{salary:true,daily:true,time:'20:00'
 function notices(){if(!document.body.classList.contains('cloudReady'))return;const p=prefs(),d=new Date(),day=localToday(),month=day.slice(0,7),time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),messages=[];if(p.salary&&d.getDate()===25)messages.push('Salary day — record your salary.');if(p.daily&&time>=p.time&&!records.some(r=>r.date===day))messages.push('Daily reminder — record today’s accounts.');if(p.budget)for(const c of ['JPY','NPR']){const b=Number(settings[c]?.budget)||0;const e=total(records.filter(r=>r.currency===c&&r.date.startsWith(month)),'expense');if(b&&e>b)messages.push(c+': Monthly budget exceeded.');} $('noticeList').replaceChildren(...(messages.length?messages:['No current reminders.']).map(m=>{const el=document.createElement('p');el.textContent=m;return el}));$('openNotice').textContent=messages.length?'🔔 '+messages.length:'🔔';}
 $('openNotice').onclick=()=>{const p=prefs();$('salaryReminder').checked=p.salary;$('dailyReminder').checked=p.daily;$('reminderTime').value=p.time;$('budgetReminder').checked=p.budget;$('noticePanel').hidden=false;notices()};$('noticeClose').onclick=()=>{$('noticePanel').hidden=true};$('noticeSave').onclick=()=>{if(!window.cloudCanWrite()){alert('Cloud busy. Try again.');return;}settings={...settings,reminders:{salary:$('salaryReminder').checked,daily:$('dailyReminder').checked,time:$('reminderTime').value||'20:00',budget:$('budgetReminder').checked}};notices();$('noticePanel').hidden=true;};setInterval(()=>{notices();if(!document.body.classList.contains('cloudReady')){$('noticePanel').hidden=true;$('preferencesPanel').hidden=true;}const account=$('cloudAccount');if(account&&account.parentElement!==$('prefCloud'))$('prefCloud').append(account.parentElement);},500);
 })();
-</script>
-  
-<script>
-(() => {
-  const oldConfirm = window.confirm.bind(window);
-
-  window.confirm = function(message) {
-    const lang = document.documentElement.lang;
-
-    if (
-      /यो हिसाब मेटाउने|Delete this transaction|この取引を削除|Xóa giao dịch/i.test(String(message))
-    ) {
-      const messages = {
-        ne: "के तपाईं साँच्चै यो हिसाब मेटाउन चाहनुहुन्छ?",
-        en: "Are you sure you want to delete this transaction?",
-        ja: "本当にこの取引を削除しますか？",
-        vi: "Bạn có chắc chắn muốn xóa giao dịch này không?"
-      };
-
-      return oldConfirm(messages[lang] || messages.ne);
-    }
-
-    return oldConfirm(message);
-  };
-})();
-</script>
-
-</body>
+</script><dialog id="deleteDialog" aria-labelledby="deleteTitle"><h2 id="deleteTitle"></h2><p id="deleteMessage"></p><form method="dialog" style="display:flex;gap:10px"><button value="cancel" class="secondary" autofocus id="deleteCancel"></button><button value="delete" class="danger" id="deleteYes"></button></form></dialog><script>function confirmDelete(){const d=document.getElementById('deleteDialog');const l=document.documentElement.lang;const t=({ne:['हिसाब मेटाउने?','यो हिसाब साँच्चै मेटाउन चाहनुहुन्छ?','रद्द गर्नुहोस्','हो, मेटाउनुहोस्'],en:['Delete transaction?','Are you sure you want to delete this transaction?','Cancel','Yes, Delete'],ja:['取引を削除しますか？','本当にこの取引を削除しますか？','キャンセル','削除する'],vi:['Xóa giao dịch?','Bạn có chắc chắn muốn xóa giao dịch này không?','Hủy','Có, xóa']})[l]||[];['deleteTitle','deleteMessage','deleteCancel','deleteYes'].forEach((id,i)=>document.getElementById(id).textContent=t[i]);return new Promise(resolve=>{d.returnValue='cancel';d.addEventListener('close',()=>resolve(d.returnValue==='delete'),{once:true});d.showModal();});}setTimeout(()=>{const l=document.getElementById('startupLoader');if(!l.hidden){l.hidden=true;document.getElementById('cloudGate').hidden=false;document.getElementById('cloudStatus').textContent='Connection taking longer than expected. Please refresh if needed.';}},30000);</script></body>
 </html>
