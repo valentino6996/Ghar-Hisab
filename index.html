@@ -870,6 +870,7 @@ render();setInterval(greet,1000);
 <style>
 html,body{overscroll-behavior-y:contain}
 #calendarDialog{background:#1b2638;color:white;border:1px solid #475569;border-radius:18px;width:min(90vw,360px)}
+#month,#date,#calendarDialog select,#calendarDialog button{touch-action:manipulation;cursor:pointer;font-size:16px}
 #calendarDialog::backdrop{background:#0009}
 #pullStatus{position:fixed;top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);z-index:100;background:#164e63;color:white;padding:10px 18px;border-radius:20px;pointer-events:none}
 </style>
@@ -888,7 +889,7 @@ html,body{overscroll-behavior-y:contain}
 const dialog=$('calendarDialog'), year=$('calYear'), month=$('calMonth'), day=$('calDay');
 let target;
 const pad=n=>String(n).padStart(2,'0');
-for(let y=1900;y<=9999;y++)year.add(new Option(String(y),String(y)));
+for(let y=1900;y<=2100;y++)year.add(new Option(String(y),String(y)));
 for(let i=1;i<=12;i++)month.add(new Option(new Intl.DateTimeFormat('en-US',{month:'long',calendar:'gregory',timeZone:'UTC'}).format(new Date(Date.UTC(2027,i-1,1))),i));
 function days(){
  const old=Number(day.value)||1,y=Number(year.value),m=Number(month.value);
@@ -898,11 +899,12 @@ function days(){
 }
 year.onchange=month.onchange=days;
 function open(id){
- target=$(id);const [y,m,d]=target.value.split('-').map(Number);
+ if(dialog.open)return; target=$(id);target.blur();const [y,m,d]=target.value.split('-').map(Number);
+ if(!Array.from(year.options).some(o=>Number(o.value)===y)&&Number.isInteger(y))year.add(new Option(String(y),String(y)));
  year.value=y;month.value=m;days();day.value=d||1;
  $('calDayRow').hidden=id==='month';dialog.showModal();
 }
-function commit(value){target.value=value;target.dispatchEvent(new Event('change',{bubbles:true}));dialog.close();}
+function commit(value){target.value=value;dialog.close();target.dispatchEvent(new Event('change',{bubbles:true}));}
 $('month').onclick=()=>open('month');$('date').onclick=()=>open('date');
 $('calApply').onclick=()=>{
  if(!year.reportValidity()||!year.value)return;
@@ -917,7 +919,7 @@ document.addEventListener('touchstart',e=>{
  if(e.touches.length===1&&window.scrollY<=0&&!dialog.open&&!e.target.closest('input,select,button,textarea'))start={x:e.touches[0].clientX,y:e.touches[0].clientY};
 },{passive:true});
 document.addEventListener('touchmove',e=>{
- if(!start||busy||e.touches.length!==1)return;
+ if(dialog.open){start=null;return;} if(!start||busy||e.touches.length!==1)return;
  const t=e.touches[0];distance=t.clientY-start.y;
  if(Math.abs(t.clientX-start.x)>45||distance<0){start=null;status.hidden=true;return;}
  if(distance>15){if(e.cancelable)e.preventDefault();status.hidden=false;status.textContent=distance>=85?'Release to refresh':'Pull to refresh';}
