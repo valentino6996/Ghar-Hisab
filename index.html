@@ -77,7 +77,9 @@ main > .grid {
 </div>
 
 <div id="home" class="page">
-<div class="hero">
+<div class="card" style="display:flex;align-items:center;gap:14px"><button id="profileOpen" aria-label="Profile" style="width:64px;height:64px;border-radius:50%;padding:0;overflow:hidden;flex:none"><img id="avatar" alt="" style="width:100%;height:100%;object-fit:cover;display:none"><span id="avatarDefault">👤</span></button><div><small id="greeting"></small><h2 id="profileNameDisplay" style="margin:4px 0"></h2></div></div>
+<div id="profileEditor" class="card hidden"><h2>प्रोफाइल</h2><input id="profileName" placeholder="नाम" maxlength="80"><button id="photoChoose" class="secondary">फोटो छान्नुहोस्</button><input id="photoInput" type="file" accept="image/*" style="display:none"><button id="profileSave">सेभ गर्नुहोस्</button><button id="profileCancel" class="secondary">रद्द गर्नुहोस्</button></div>
+<div class="hero"><button id="privacy" type="button" style="float:right;width:48px;margin:0;padding:8px" aria-label="Hide balances"></button>
 <small>महिनाको बाँकी रकम</small>
 <div class="big" id="balance">0</div>
 <small id="period"></small>
@@ -160,9 +162,9 @@ main > .grid {
 <div class="card">
 <h2>🔐 डाटा ब्याकअप</h2>
 <button onclick="backup()">ब्याकअप डाउनलोड</button>
-<button class="secondary" onclick="copyBackup()">ब्याकअप कपी</button>
-<textarea id="backupText" rows="5" placeholder="ब्याकअप कोड"></textarea>
-<button class="secondary" onclick="restore()">ब्याकअप पुनःस्थापना</button>
+
+
+<button class="secondary" id="chooseBackup">ब्याकअप फाइल छान्नुहोस्</button><span id="fileStatus">फाइल छानिएको छैन</span><input id="backupFile" type="file" accept=".json,application/json" style="display:none"><button class="secondary" onclick="restore()">ब्याकअप पुनःस्थापना</button>
 <small>ब्राउजरको डाटा मेटाउनुअघि ब्याकअप राख्नुहोस्।</small>
 </div>
 </div>
@@ -306,7 +308,7 @@ const del=document.createElement('button');
 del.textContent='मेटाउने';
 del.className='danger';
 del.onclick=()=>{
-if(confirm('यो हिसाब मेटाउने हो?')&&save(records.filter(x=>x.id!==r.id))){
+if(confirm(tr('यो हिसाब मेटाउने हो?'))&&save(records.filter(x=>x.id!==r.id))){
 resetForm();render();
 }
 };
@@ -378,7 +380,7 @@ try{
 localStorage.setItem(SETTINGS,JSON.stringify(next));
 settings=next;
 render();
-alert('लक्ष्य सेभ भयो।');
+alert(tr('लक्ष्य सेभ भयो।'));
 }catch(e){alert('सेभ भएन।')}
 }
 function backupData(){
@@ -388,35 +390,25 @@ function backup(){
 const url=URL.createObjectURL(new Blob([backupData()],{type:'application/json'}));
 const a=document.createElement('a');
 a.href=url;
-a.download='ghar-hisab-backup.json';
-a.click();
+a.download='ghar-hisab-backup-'+new Date().toLocaleDateString('sv-SE')+'.json';
+document.body.append(a);
+a.click();a.remove();
 setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-async function copyBackup(){
-$('backupText').value=backupData();
+async function restore(){
 try{
-await navigator.clipboard.writeText(backupData());
-alert('ब्याकअप कपी भयो।');
-}catch(e){
-$('backupText').focus();
-$('backupText').select();
-alert('ब्याकअप कोड आफैँ कपी गर्नुहोस्।');
-}
-}
-function restore(){
-try{
-const data=JSON.parse($('backupText').value);
+const file=$('backupFile').files[0]; if(!file){alert(tr('फाइल छानिएको छैन'));return;} const data=JSON.parse(await file.text());
 if(!Array.isArray(data.records))throw Error();
 if(!data.records.every(r=>r&&r.id!=null&&typeof r.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&['income','expense'].includes(r.type)&&Number.isSafeInteger(r.amount)&&r.amount>0&&['JPY','NPR'].includes(r.currency)))throw Error();
-if(!confirm('अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?'))return;
+if(!confirm(tr('अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?')))return;
 if(save(data.records)){
 settings=data.settings||{};
 localStorage.setItem(SETTINGS,JSON.stringify(settings));
 loadGoals();
 render();
-alert('ब्याकअप पुनःस्थापना भयो।');
+alert(tr('ब्याकअप पुनःस्थापना भयो।')); $('backupFile').value=''; $('fileStatus').textContent=tr('फाइल छानिएको छैन');
 }
-}catch(e){alert('ब्याकअप कोड मिलेन वा सेभ भएन।')}
+}catch(e){alert(tr('ब्याकअप फाइल मिलेन वा सेभ भएन।'))}
 }
 
 $('currency').onchange=()=>{
@@ -695,75 +687,16 @@ report();
   
 <script>
 (function(){
-const words = {
-'अहिलेसम्मको कुल बाँकी रकम':'Total Balance',
-'अघिल्ला महिनाको जम्मा बचत':'Previous Month Savings',
-'यो महिनाको बाँकी रकम':'Monthly Balance',
-'महिनाको बाँकी रकम':'Monthly Balance',
-'जापानी येन':'Japanese Yen',
-'नेपाली रुपैयाँ':'Nepalese Rupee',
-'आम्दानी':'Income',
-'खर्च':'Expense',
-'मासिक बजेट':'Monthly Budget',
-'खर्चको ग्राफ':'Expense Chart',
-'नयाँ हिसाब':'New Transaction',
-'हिसाब सच्याउनुहोस्':'Edit Transaction',
-'तलब':'Salary',
-'खाना':'Food',
-'कोठाभाडा':'Rent',
-'बिजुली / पानी':'Utilities',
-'यातायात':'Transport',
-'किनमेल':'Shopping',
-'स्वास्थ्य':'Health',
-'मनोरञ्जन':'Entertainment',
-'परिवार':'Family',
-'ऋण':'Loan',
-'अन्य':'Other',
-'विवरण':'Description',
-'रकम':'Amount',
-'सेभ गर्नुहोस्':'Save',
-'रद्द गर्नुहोस्':'Cancel',
-'हिसाबको इतिहास':'Transaction History',
-'हिसाब खोज्नुहोस्':'Search Transactions',
-'दैनिक रिपोर्ट':'Daily Report',
-'मासिक रिपोर्ट':'Monthly Report',
-'वार्षिक रिपोर्ट':'Yearly Report',
-'विस्तृत मासिक रिपोर्ट':'Detailed Monthly Report',
-'बचत र बजेट':'Savings and Budget',
-'मासिक खर्चको बजेट':'Monthly Expense Budget',
-'बचतको लक्ष्य':'Savings Goal',
-'लक्ष्य सेभ गर्नुहोस्':'Save Goals',
-'डाटा ब्याकअप':'Data Backup',
-'ब्याकअप डाउनलोड':'Download Backup',
-'ब्याकअप कपी':'Copy Backup',
-'ब्याकअप कोड':'Backup Code',
-'ब्याकअप पुनःस्थापना':'Restore Backup',
-'ब्राउजरको डाटा मेटाउनुअघि ब्याकअप राख्नुहोस्।':'Back up before clearing browser data.',
-'बजेट तोकिएको छैन':'No budget set',
-'लक्ष्य तोकिएको छैन':'No goal set',
-'सच्याउने':'Edit',
-'मेटाउने':'Delete',
-'कुनै हिसाब छैन।':'No transactions',
-'रिपोर्ट उपलब्ध छैन।':'No reports available',
-'हिसाब छैन':'No transactions',
-'PDF सेभ गर्नुहोस्':'Save PDF',
-'महिना':'Month',
-'मिति':'Date',
-'प्रकार':'Type',
-'शीर्षक':'Category',
-'बाँकी':'Balance',
-'हिसाब':'Transactions',
-'रिपोर्ट':'Reports',
-'लक्ष्य':'Goals'
-};
+const words = {"अहिलेसम्मको कुल बाँकी रकम": "Total Balance", "अघिल्ला महिनाको जम्मा बचत": "Previous Month Savings", "यो महिनाको बाँकी रकम": "Monthly Balance", "महिनाको बाँकी रकम": "Monthly Balance", "जापानी येन": "Japanese Yen", "नेपाली रुपैयाँ": "Nepalese Rupee", "आम्दानी": "Income", "खर्च": "Expense", "मासिक बजेट": "Monthly Budget", "खर्चको ग्राफ": "Expense Chart", "नयाँ हिसाब": "New Transaction", "हिसाब सच्याउनुहोस्": "Edit Transaction", "तलब": "Salary", "खाना": "Food", "कोठाभाडा": "Rent", "बिजुली / पानी": "Utilities", "यातायात": "Transport", "किनमेल": "Shopping", "स्वास्थ्य": "Health", "मनोरञ्जन": "Entertainment", "परिवार": "Family", "ऋण": "Loan", "अन्य": "Other", "विवरण": "Description", "रकम": "Amount", "सेभ गर्नुहोस्": "Save", "रद्द गर्नुहोस्": "Cancel", "हिसाबको इतिहास": "Transaction History", "हिसाब खोज्नुहोस्": "Search Transactions", "दैनिक रिपोर्ट": "Daily Report", "मासिक रिपोर्ट": "Monthly Report", "वार्षिक रिपोर्ट": "Yearly Report", "विस्तृत मासिक रिपोर्ट": "Detailed Monthly Report", "बचत र बजेट": "Savings and Budget", "मासिक खर्चको बजेट": "Monthly Expense Budget", "बचतको लक्ष्य": "Savings Goal", "लक्ष्य सेभ गर्नुहोस्": "Save Goals", "डाटा ब्याकअप": "Data Backup", "ब्याकअप डाउनलोड": "Download Backup", "ब्याकअप कपी": "Copy Backup", "ब्याकअप कोड": "Backup Code", "ब्याकअप पुनःस्थापना": "Restore Backup", "ब्राउजरको डाटा मेटाउनुअघि ब्याकअप राख्नुहोस्।": "Back up before clearing browser data.", "बजेट तोकिएको छैन": "No budget set", "लक्ष्य तोकिएको छैन": "No goal set", "सच्याउने": "Edit", "मेटाउने": "Delete", "कुनै हिसाब छैन।": "No transactions", "रिपोर्ट उपलब्ध छैन।": "No reports available", "हिसाब छैन": "No transactions", "PDF सेभ गर्नुहोस्": "Save PDF", "महिना": "Month", "मिति": "Date", "प्रकार": "Type", "शीर्षक": "Category", "बाँकी": "Balance", "हिसाब": "Transactions", "रिपोर्ट": "Reports", "लक्ष्य": "Goals", "ब्याकअप फाइल छान्नुहोस्": "Choose Backup File", "फाइल छानिएको छैन": "No file selected", "ब्याकअप पुनःस्थापना भयो।": "Backup restored.", "ब्याकअप फाइल मिलेन वा सेभ भएन।": "Invalid backup or save failed.", "अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?": "Replace current records with backup?", "प्रोफाइल": "Profile", "नाम": "Name", "फोटो छान्नुहोस्": "Choose photo", "शुभ प्रभात": "Good morning", "शुभ अपराह्न": "Good afternoon", "शुभ सन्ध्या": "Good evening", "रकम लुकाउनुहोस्": "Hide balances", "रकम देखाउनुहोस्": "Show balances", "Home": "Home", "यो हिसाब मेटाउने हो?": "Delete this transaction?", "लक्ष्य सेभ भयो।": "Goals saved.", "सेभ भएन।": "Save failed.", "डाटा सेभ भएन।": "Data could not be saved."};
+const japanese = {"अहिलेसम्मको कुल बाँकी रकम": "総残高", "अघिल्ला महिनाको जम्मा बचत": "前月の貯蓄", "यो महिनाको बाँकी रकम": "月間残高", "महिनाको बाँकी रकम": "月間残高", "जापानी येन": "日本円", "नेपाली रुपैयाँ": "ネパールルピー", "आम्दानी": "収入", "खर्च": "支出", "मासिक बजेट": "月間予算", "खर्चको ग्राफ": "支出グラフ", "नयाँ हिसाब": "新規取引", "हिसाब सच्याउनुहोस्": "取引を編集", "तलब": "給与", "खाना": "食費", "कोठाभाडा": "家賃", "बिजुली / पानी": "光熱費", "यातायात": "交通費", "किनमेल": "買い物", "स्वास्थ्य": "医療", "मनोरञ्जन": "娯楽", "परिवार": "家族", "ऋण": "借入", "अन्य": "その他", "विवरण": "詳細", "रकम": "金額", "सेभ गर्नुहोस्": "保存", "रद्द गर्नुहोस्": "キャンセル", "हिसाबको इतिहास": "取引履歴", "हिसाब खोज्नुहोस्": "取引を検索", "दैनिक रिपोर्ट": "日次レポート", "मासिक रिपोर्ट": "月次レポート", "वार्षिक रिपोर्ट": "年次レポート", "विस्तृत मासिक रिपोर्ट": "詳細月次レポート", "बचत र बजेट": "貯蓄と予算", "मासिक खर्चको बजेट": "月間支出予算", "बचतको लक्ष्य": "貯蓄目標", "लक्ष्य सेभ गर्नुहोस्": "目標を保存", "डाटा ब्याकअप": "データバックアップ", "ब्याकअप डाउनलोड": "バックアップをダウンロード", "ब्याकअप कपी": "バックアップをコピー", "ब्याकअप कोड": "バックアップコード", "ब्याकअप पुनःस्थापना": "バックアップを復元", "ब्राउजरको डाटा मेटाउनुअघि ब्याकअप राख्नुहोस्।": "ブラウザのデータを消去する前にバックアップしてください。", "बजेट तोकिएको छैन": "予算未設定", "लक्ष्य तोकिएको छैन": "目標未設定", "सच्याउने": "編集", "मेटाउने": "削除", "कुनै हिसाब छैन।": "取引がありません", "रिपोर्ट उपलब्ध छैन।": "レポートがありません", "हिसाब छैन": "取引なし", "PDF सेभ गर्नुहोस्": "PDFを保存", "महिना": "月", "मिति": "日付", "प्रकार": "種類", "शीर्षक": "分類", "बाँकी": "残高", "हिसाब": "取引", "रिपोर्ट": "レポート", "लक्ष्य": "目標", "ब्याकअप फाइल छान्नुहोस्": "バックアップファイルを選択", "फाइल छानिएको छैन": "ファイル未選択", "ब्याकअप पुनःस्थापना भयो।": "復元しました。", "ब्याकअप फाइल मिलेन वा सेभ भएन।": "バックアップが無効か保存に失敗しました。", "अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?": "現在のデータをバックアップで置き換えますか？", "प्रोफाइल": "プロフィール", "नाम": "名前", "फोटो छान्नुहोस्": "写真を選択", "शुभ प्रभात": "おはようございます", "शुभ अपराह्न": "こんにちは", "शुभ सन्ध्या": "こんばんは", "रकम लुकाउनुहोस्": "残高を非表示", "रकम देखाउनुहोस्": "残高を表示", "Home": "ホーム", "यो हिसाब मेटाउने हो?": "この取引を削除しますか？", "लक्ष्य सेभ भयो।": "目標を保存しました。", "सेभ भएन।": "保存に失敗しました。", "डाटा सेभ भएन।": "データを保存できませんでした。"};
 
 let lang = localStorage.getItem('gharHisabLang') || 'ne';
 
 const select = document.createElement('select');
 select.id = 'appLanguage';
 select.innerHTML = `
-<option value="ne">🌐 नेपाली</option>
-<option value="en">🌐 English</option>
+<option value="ne">🇳🇵 नेपाली</option>
+<option value="en">🇬🇧 English</option><option value="ja">🇯🇵 日本語</option>
 `;
 document.querySelector('main h1').after(select);
 select.value = lang;
@@ -774,18 +707,20 @@ const keys = Object.keys(words)
 const originals = new WeakMap();
 
 function translate(text){
-if(lang !== 'en') return text;
+if(lang === 'ne') return text;
 const pattern = new RegExp(
 keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
-return text.replace(pattern,k=>words[k]);
+return text.replace(pattern,k=>(lang==="ja"?japanese[k]:words[k])||k);
 }
 
 document.querySelectorAll('#category option').forEach(o=>{
 o.value = o.textContent;
 });
 
+window.tr=translate;
 function applyLanguage(){
 document.documentElement.lang = lang;
+const status=$("backupFile").files[0]?.name || translate("फाइल छानिएको छैन"); if($("fileStatus").textContent!==status)$("fileStatus").textContent=status;
 
 const walker = document.createTreeWalker(
 document.body,NodeFilter.SHOW_TEXT);
@@ -793,7 +728,7 @@ document.body,NodeFilter.SHOW_TEXT);
 let node;
 while(node = walker.nextNode()){
 const p = node.parentElement;
-if(!p || p.closest('script,style,textarea,#appLanguage,#history .entry p,#detailedReport tbody td:nth-child(4)')) continue;
+if(!p || p.closest('script,style,textarea,#appLanguage,#profileNameDisplay,#greeting,#fileStatus,#history .entry p,#detailedReport tbody td:nth-child(4)')) continue;
 
 const previous = originals.get(node);
 const source = previous && node.nodeValue === previous.output
@@ -838,38 +773,7 @@ applyLanguage();
 })();
 </script>
 
-<script>
-(function(){
-  const button = document.querySelector('button[onclick="restore()"]');
-  const picker = document.createElement('input');
-  picker.type = 'file';
-  picker.accept = '.json,application/json';
-  picker.hidden = true;
-  const choose = document.createElement('button');
-  choose.type = 'button';
-  choose.className = 'secondary';
-  function label(){
-    choose.textContent = document.documentElement.lang === 'en'
-      ? 'Choose Backup File' : 'ब्याकअप फाइल छान्नुहोस्';
-  }
-  label();
-  document.getElementById('appLanguage').addEventListener('change', label);
-  button.before(choose, picker);
-  choose.onclick = () => picker.click();
-  picker.onchange = async () => {
-    const file = picker.files[0];
-    if (!file) return;
-    try {
-      document.getElementById('backupText').value = await file.text();
-      restore();
-    } catch (e) {
-      alert('Backup file could not be read / फाइल पढ्न सकिएन।');
-    } finally {
-      picker.value = '';
-    }
-  };
-})();
-</script>
+
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -877,6 +781,45 @@ if ('serviceWorker' in navigator) {
       .catch(error => console.error(error));
   });
 }
+</script>
+
+<script>
+(function(){
+let hidden=localStorage.getItem('gharHisabHidden')==='true';
+let profile={};try{profile=JSON.parse(localStorage.getItem('gharHisabProfile')||'{}')||{}}catch(e){}
+let pending='';
+const ids=['balance','previousBalance','monthlyBalance','income','expense'];
+function privacy(){
+ if(hidden) ids.forEach(id=>$(id).textContent='••••••');
+ $('privacy').textContent=hidden?'🙈':'👁';
+ $('privacy').setAttribute('aria-label',tr(hidden?'रकम देखाउनुहोस्':'रकम लुकाउनुहोस्'));
+}
+function greet(){
+ const h=new Date().getHours();
+ $('greeting').textContent=tr(h<12?'शुभ प्रभात':h<18?'शुभ अपराह्न':'शुभ सन्ध्या');
+ $('profileNameDisplay').textContent=profile.name||'';
+ $('avatar').style.display=profile.photo?'block':'none';
+ $('avatarDefault').style.display=profile.photo?'none':'inline';
+ if(profile.photo)$('avatar').src=profile.photo;
+}
+$('privacy').onclick=()=>{hidden=!hidden;localStorage.setItem('gharHisabHidden',String(hidden));render();};
+$('profileOpen').onclick=()=>{$('profileName').value=profile.name||'';pending=profile.photo||'';$('profileEditor').classList.toggle('hidden');};
+$('profileCancel').onclick=()=>$('profileEditor').classList.add('hidden');
+$('photoChoose').onclick=()=>$('photoInput').click();
+$('photoInput').onchange=()=>{
+ const f=$('photoInput').files[0];if(!f)return;
+ const url=URL.createObjectURL(f),img=new Image();
+ img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const d=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-d)/2,(img.height-d)/2,d,d,0,0,256,256);pending=c.toDataURL('image/jpeg',0.8);URL.revokeObjectURL(url);};
+ img.onerror=()=>URL.revokeObjectURL(url);img.src=url;
+};
+$('profileSave').onclick=()=>{const next={name:$('profileName').value.trim(),photo:pending};try{localStorage.setItem('gharHisabProfile',JSON.stringify(next));profile=next;greet();$('profileEditor').classList.add('hidden');}catch(e){alert(tr('सेभ भएन।'));}};
+$('chooseBackup').onclick=()=>$('backupFile').click();
+$('backupFile').onchange=()=>$('fileStatus').textContent=$('backupFile').files[0]?.name||tr('फाइल छानिएको छैन');
+const before=render;render=function(){before();privacy();greet();};
+$('month').addEventListener('change',render);
+$('appLanguage').addEventListener('change',()=>{privacy();greet();});
+render();setInterval(greet,60000);
+})();
 </script>
 </body>
 </html>
