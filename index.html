@@ -62,34 +62,37 @@ main > .grid {
   }
 }
 
-#languageBar{display:flex;justify-content:flex-end}
-#appLanguage{width:auto;max-width:150px;font-size:14px;padding:7px 10px;margin:0}
-#profileTop{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;background:transparent;margin:0 0 12px;padding:8px}
-#profileOpen{width:86px!important;height:86px!important}
-#liveClock{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:8px}
-#privacy{background:transparent;color:white;display:flex;align-items:center;justify-content:center}
-#homeControls .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+
+.profileHeader{display:flex;align-items:center;gap:12px;padding:16px 0 18px;margin:0 0 8px;border-bottom:1px solid #334155}
+#profileOpen{background:#172c39;border:2px solid #5eead4;box-shadow:0 0 0 4px #163b40;margin:0;color:#ccfbf1}
+.profileIdentity{flex:1;min-width:0}
+.profileIdentity h2{margin:3px 0;font-size:20px;overflow-wrap:anywhere}
+#profileClock{display:block;font-size:11px;font-variant-numeric:tabular-nums}
+#languageSlot{align-self:flex-start;flex:none}
+#appLanguage{width:62px;padding:8px 4px;margin:0;font-size:20px;background:#172033}
+#homeFilters.hidden{display:none}
+#homeFilters{margin:8px 0 14px}
+#privacy{display:grid;place-items:center;background:transparent;color:white}
 </style>
 </head>
 <body>
 <main>
-<div id="languageBar"></div>
-<div id="homeControls"><small>SMART PERSONAL FINANCE</small>
-<div class="grid">
+
+
+<div id="home" class="page">
+<div class="profileHeader"><button id="profileOpen" aria-label="Profile" style="width:64px;height:64px;border-radius:50%;padding:0;overflow:hidden;flex:none"><img id="avatar" alt="" style="width:100%;height:100%;object-fit:cover;display:none"><span id="avatarDefault">👤</span></button><div class="profileIdentity"><small id="greeting"></small><h2 id="profileNameDisplay"></h2><small id="profileClock"></small></div><div id="languageSlot"></div></div>
+<div id="homeFilters" class="grid">
 <select id="currency">
 <option value="JPY">🇯🇵 जापानी येन</option>
 <option value="NPR">🇳🇵 नेपाली रुपैयाँ</option>
 </select>
 <input type="month" id="month">
-</div></div>
-
-<div id="home" class="page">
-<div id="profileTop" class="card"><button id="profileOpen" aria-label="Profile" style="width:64px;height:64px;border-radius:50%;padding:0;overflow:hidden;flex:none"><img id="avatar" alt="" style="width:100%;height:100%;object-fit:cover;display:none"><span id="avatarDefault">👤</span></button><div><h2 id="profileNameDisplay" style="margin:4px 0"></h2><small id="greeting"></small><div id="liveClock"></div><small id="liveDate"></small></div></div>
+</div>
 <div id="profileEditor" class="card hidden"><h2>प्रोफाइल</h2><input id="profileName" placeholder="नाम" maxlength="80"><button id="photoChoose" class="secondary">फोटो छान्नुहोस्</button><input id="photoInput" type="file" accept="image/*" style="display:none"><button id="profileSave">सेभ गर्नुहोस्</button><button id="profileCancel" class="secondary">रद्द गर्नुहोस्</button></div>
 <div class="hero"><button id="privacy" type="button" style="float:right;width:48px;margin:0;padding:8px" aria-label="Hide balances"></button>
 <small>महिनाको बाँकी रकम</small>
 <div class="big" id="balance">0</div>
-<small id="period"></small>
+<small id="period" hidden></small>
 </div>
 <div class="grid">
 <div class="card green">आम्दानी<h2 id="income">0</h2></div>
@@ -223,7 +226,7 @@ function total(rows,type){
 return rows.filter(r=>r.type===type).reduce((s,r)=>s+Number(r.amount),0);
 }
 function show(id){
- $('homeControls').classList.toggle('hidden',id!=='home');
+ $('homeFilters').classList.toggle('hidden',id!=='home');
 document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!==id));
 document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
 render();
@@ -701,12 +704,12 @@ const japanese = {"अहिलेसम्मको कुल बाँकी �
 let lang = localStorage.getItem('gharHisabLang') || 'ne';
 
 const select = document.createElement('select');
-select.id = 'appLanguage';
+select.id = 'appLanguage'; select.setAttribute('aria-label','Language');
 select.innerHTML = `
-<option value="ne">🇳🇵 नेपाली</option>
-<option value="en">🇬🇧 English</option><option value="ja">🇯🇵 日本語</option>
+<option value="ne">🇳🇵</option>
+<option value="en">🇬🇧</option><option value="ja">🇯🇵</option>
 `;
-$('languageBar').append(select);
+$('languageSlot').append(select);
 select.value = lang;
 
 const keys = Object.keys(words)
@@ -736,7 +739,7 @@ document.body,NodeFilter.SHOW_TEXT);
 let node;
 while(node = walker.nextNode()){
 const p = node.parentElement;
-if(!p || p.closest('script,style,textarea,#appLanguage,#profileNameDisplay,#greeting,#liveClock,#liveDate,#fileStatus,#history .entry p,#detailedReport tbody td:nth-child(4)')) continue;
+if(!p || p.closest('script,style,textarea,#appLanguage,#profileNameDisplay,#greeting,#fileStatus,#history .entry p,#detailedReport tbody td:nth-child(4)')) continue;
 
 const previous = originals.get(node);
 const source = previous && node.nodeValue === previous.output
@@ -799,16 +802,15 @@ let pending='';
 const ids=['balance','previousBalance','monthlyBalance','income','expense'];
 function privacy(){
  if(hidden) ids.forEach(id=>$(id).textContent='••••••');
- $('privacy').innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'+(hidden?'<path d="M3 3l18 18"/>':'')+'</svg>';
+ $('privacy').innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'+(hidden?'<path d="M3 3l18 18"/>':'')+'</svg>';
  $('privacy').setAttribute('aria-label',tr(hidden?'रकम देखाउनुहोस्':'रकम लुकाउनुहोस्'));
 }
 function greet(){
- const now=new Date(), timeZone=currency()==='JPY'?'Asia/Tokyo':'Asia/Kathmandu';
- const lang=$('appLanguage').value, locale={ne:'ne-NP',en:'en-GB',ja:'ja-JP'}[lang]||'en-GB';
- const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',hourCycle:'h23'}).format(now));
- $('greeting').textContent=tr(h<12?'शुभ प्रभात':h<18?'शुभ अपराह्न':'शुभ सन्ध्या')+(profile.name?', '+profile.name+'!':'');
- $('liveClock').textContent=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(now);
- $('liveDate').textContent=new Intl.DateTimeFormat(locale,{timeZone,calendar:'gregory',year:'numeric',month:'long',day:'numeric',weekday:'long'}).format(now);
+ const zone=currency()==='JPY'?'Asia/Tokyo':'Asia/Kathmandu';
+ const now=new Date(); const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).format(now));
+ const locale=({ne:'ne-NP',en:'en-GB',ja:'ja-JP'})[$('appLanguage').value]||'ne-NP';
+ $('profileClock').textContent=new Intl.DateTimeFormat(locale,{timeZone:zone,calendar:'gregory',weekday:'short',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(now);
+ $('greeting').textContent=tr(h<12?'शुभ प्रभात':h<18?'शुभ अपराह्न':'शुभ सन्ध्या');
  $('profileNameDisplay').textContent=profile.name||'';
  $('avatar').style.display=profile.photo?'block':'none';
  $('avatarDefault').style.display=profile.photo?'none':'inline';
@@ -830,7 +832,6 @@ $('backupFile').onchange=()=>$('fileStatus').textContent=$('backupFile').files[0
 const before=render;render=function(){before();privacy();greet();};
 $('month').addEventListener('change',render);
 $('appLanguage').addEventListener('change',()=>{privacy();greet();});
-$('home').insertBefore($('homeControls'),document.querySelector('#home .hero'));
 render();setInterval(greet,1000);
 })();
 </script>
