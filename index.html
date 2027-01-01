@@ -875,7 +875,7 @@ html,body{overscroll-behavior-y:contain}
 </style>
 <dialog id="calendarDialog">
 <h2>Calendar (AD)</h2>
-<label>Year</label><input id="calYear" type="number" min="1900" max="9999" step="1">
+<label>Year</label><select id="calYear" aria-label="Year"></select>
 <label>Month</label><select id="calMonth"></select>
 <div id="calDayRow"><label>Day</label><select id="calDay"></select></div>
 <button id="calApply" type="button">OK</button>
@@ -888,6 +888,7 @@ html,body{overscroll-behavior-y:contain}
 const dialog=$('calendarDialog'), year=$('calYear'), month=$('calMonth'), day=$('calDay');
 let target;
 const pad=n=>String(n).padStart(2,'0');
+for(let y=1900;y<=9999;y++)year.add(new Option(String(y),String(y)));
 for(let i=1;i<=12;i++)month.add(new Option(new Intl.DateTimeFormat('en-US',{month:'long',calendar:'gregory',timeZone:'UTC'}).format(new Date(Date.UTC(2027,i-1,1))),i));
 function days(){
  const old=Number(day.value)||1,y=Number(year.value),m=Number(month.value);
@@ -895,7 +896,7 @@ function days(){
  day.replaceChildren();for(let i=1;i<=n;i++)day.add(new Option(pad(i),i));
  day.value=Math.min(old,n);
 }
-year.oninput=month.onchange=days;
+year.onchange=month.onchange=days;
 function open(id){
  target=$(id);const [y,m,d]=target.value.split('-').map(Number);
  year.value=y;month.value=m;days();day.value=d||1;
