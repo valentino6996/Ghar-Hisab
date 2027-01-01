@@ -89,7 +89,20 @@ main > .grid {
 #homeFilters{margin:8px 0 14px}
 #privacy{display:grid;place-items:center;background:transparent;color:white}
 </style>
-</head>
+<style>
+#reports .rTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#0f172a;padding:4px;border-radius:14px}
+#reports .rTabs button{font-size:12px;padding:10px 2px;background:transparent;color:#94a3b8;margin:0}
+#reports .rTabs button.active{background:#2dd4bf;color:#042f2e}
+#reports .rSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0}
+#reports .rSummary div{background:#0f172a;border-radius:12px;padding:10px 7px;overflow-wrap:anywhere}
+#reports .rSummary strong{display:block;margin-top:8px;font-size:17px}
+#reports .rBar{height:9px;border-radius:8px;background:#334155;overflow:hidden;margin:6px 0 14px}
+#reports .rBar i{display:block;height:100%;border-radius:8px}
+#reports .rLine{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #334155;overflow-wrap:anywhere}
+#reports .rLine span:last-child{flex-shrink:0}
+#detailedReport{display:none!important}
+@media print{body *{visibility:hidden!important}#reports,#reports *{visibility:visible!important}#reports{position:absolute;left:0;top:0;width:100%;color:#111;background:white}#reports .card,#reports .rSummary div{background:white;color:#111}#reports .rControls,#reports button,nav,#detailedReport{display:none!important}#reports .green{color:#166534}#reports .red{color:#991b1b}#reports .rLine{break-inside:avoid}}
+</style></head>
 <body>
 <main>
 
@@ -953,5 +966,51 @@ document.addEventListener('touchend',async()=>{
 })();
 </script>
 
+
+<script>
+(function(){
+const box=$('reportRows'), mode=$('mode');
+mode.style.display='none';
+const controls=document.createElement('div');
+controls.className='rControls';
+controls.innerHTML='<div class="rTabs">'+['daily','weekly','monthly','yearly'].map(x=>`<button type="button" data-rmode="${x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')+'</div><div class="grid"><input id="rDate" type="date" aria-label="Report date"><select id="rCurrency" aria-label="Report currency"><option value="JPY">🇯🇵 JPY</option><option value="NPR">🇳🇵 NPR</option></select></div>';
+box.before(controls);
+$('rDate').value=localToday();
+$('rCurrency').value=currency();
+mode.value='monthly';
+const fmt=n=>($('rCurrency').value==='JPY'?'¥':'रु ')+Number(n).toLocaleString('en-US');
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;}
+function label(ne,en,ja){return document.documentElement.lang==='ja'?ja:document.documentElement.lang==='en'?en:ne;}
+report=function(){
+const date=$('rDate').value||localToday(), m=mode.value;
+let start=date,end=date;
+if(m==='weekly'){[start,end]=weekRange(date).split(' – ');}
+if(m==='monthly'){start=date.slice(0,7)+'-01';end=date.slice(0,7)+'-31';}
+if(m==='yearly'){start=date.slice(0,4)+'-01-01';end=date.slice(0,4)+'-12-31';}
+const rows=records.filter(r=>r.currency===$('rCurrency').value&&r.date>=start&&r.date<=end).sort((a,b)=>b.date.localeCompare(a.date));
+const inc=total(rows,'income'), exp=total(rows,'expense');
+controls.querySelectorAll('[data-rmode]').forEach(b=>b.classList.toggle('active',b.dataset.rmode===m));
+box.replaceChildren();
+box.append(el('h2',m==='monthly'?date.slice(0,7):m==='yearly'?date.slice(0,4):start===end?start:start+' – '+end));
+box.append(el('small',$('rCurrency').value));
+const summary=el('div','','rSummary');
+const metrics=[[label('आम्दानी','Income','収入'),inc,'#4ade80'],[label('खर्च','Expense','支出'),exp,'#fb7185'],[label('बचत','Savings','貯蓄'),inc-exp,'#60a5fa']];
+metrics.forEach(([name,n,c])=>{const d=el('div',name);const v=el('strong',fmt(n));v.style.color=c;d.append(v);summary.append(d);});
+box.append(summary);
+box.append(el('h2',label('आम्दानी र खर्च','Income vs expense','収入と支出')));
+metrics.slice(0,2).forEach(([name,n,c])=>{box.append(el('small',name+' · '+fmt(n)));const bar=el('div','','rBar'),i=el('i','');i.style.width=(100*n/Math.max(inc,exp,1))+'%';i.style.background=c;bar.append(i);box.append(bar);});
+box.append(el('h2',label('खर्चको विवरण','Expense breakdown','支出内訳')));
+const cats=new Map();rows.filter(r=>r.type==='expense').forEach(r=>cats.set(r.category,(cats.get(r.category)||0)+Number(r.amount)));
+[...cats].sort((a,b)=>b[1]-a[1]).forEach(([name,n])=>{box.append(el('small',tr(name)+' · '+fmt(n)));const bar=el('div','','rBar'),i=el('i','');i.style.width=(100*n/Math.max(exp,1))+'%';i.style.background='#fb7185';bar.append(i);box.append(bar);});
+box.append(el('h2',label('हिसाबको विवरण','Transactions','取引明細')));
+rows.forEach(r=>{const line=el('div','','rLine'),left=el('span',r.date+' · '+tr(r.category)+(r.note?' · '+r.note:'')),right=el('span',(r.type==='income'?'+':'−')+fmt(r.amount),r.type==='income'?'green':'red');line.append(left,right);box.append(line);});
+if(!rows.length)box.append(el('p',label('हिसाब छैन','No transactions','取引なし')));
+const print=el('button',label('PDF सेभ गर्नुहोस्','Save PDF','PDF保存'));print.onclick=()=>window.print();box.append(print);
+};
+controls.querySelectorAll('[data-rmode]').forEach(b=>b.onclick=()=>{mode.value=b.dataset.rmode;report();});
+$('rDate').onchange=$('rCurrency').onchange=report;
+report();
+})();
+</script>
 </body>
 </html>
