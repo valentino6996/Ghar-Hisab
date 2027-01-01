@@ -1094,5 +1094,32 @@ function prefs(){return settings.reminders||{salary:true,daily:true,time:'20:00'
 function notices(){if(!document.body.classList.contains('cloudReady'))return;const p=prefs(),d=new Date(),day=localToday(),month=day.slice(0,7),time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),messages=[];if(p.salary&&d.getDate()===25)messages.push('Salary day — record your salary.');if(p.daily&&time>=p.time&&!records.some(r=>r.date===day))messages.push('Daily reminder — record today’s accounts.');if(p.budget)for(const c of ['JPY','NPR']){const b=Number(settings[c]?.budget)||0;const e=total(records.filter(r=>r.currency===c&&r.date.startsWith(month)),'expense');if(b&&e>b)messages.push(c+': Monthly budget exceeded.');} $('noticeList').replaceChildren(...(messages.length?messages:['No current reminders.']).map(m=>{const el=document.createElement('p');el.textContent=m;return el}));$('openNotice').textContent=messages.length?'🔔 '+messages.length:'🔔';}
 $('openNotice').onclick=()=>{const p=prefs();$('salaryReminder').checked=p.salary;$('dailyReminder').checked=p.daily;$('reminderTime').value=p.time;$('budgetReminder').checked=p.budget;$('noticePanel').hidden=false;notices()};$('noticeClose').onclick=()=>{$('noticePanel').hidden=true};$('noticeSave').onclick=()=>{if(!window.cloudCanWrite()){alert('Cloud busy. Try again.');return;}settings={...settings,reminders:{salary:$('salaryReminder').checked,daily:$('dailyReminder').checked,time:$('reminderTime').value||'20:00',budget:$('budgetReminder').checked}};notices();$('noticePanel').hidden=true;};setInterval(()=>{notices();if(!document.body.classList.contains('cloudReady')){$('noticePanel').hidden=true;$('preferencesPanel').hidden=true;}const account=$('cloudAccount');if(account&&account.parentElement!==$('prefCloud'))$('prefCloud').append(account.parentElement);},500);
 })();
-</script></body>
+</script>
+  
+<script>
+(() => {
+  const oldConfirm = window.confirm.bind(window);
+
+  window.confirm = function(message) {
+    const lang = document.documentElement.lang;
+
+    if (
+      /यो हिसाब मेटाउने|Delete this transaction|この取引を削除|Xóa giao dịch/i.test(String(message))
+    ) {
+      const messages = {
+        ne: "के तपाईं साँच्चै यो हिसाब मेटाउन चाहनुहुन्छ?",
+        en: "Are you sure you want to delete this transaction?",
+        ja: "本当にこの取引を削除しますか？",
+        vi: "Bạn có chắc chắn muốn xóa giao dịch này không?"
+      };
+
+      return oldConfirm(messages[lang] || messages.ne);
+    }
+
+    return oldConfirm(message);
+  };
+})();
+</script>
+
+</body>
 </html>
