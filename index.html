@@ -68,8 +68,14 @@ main > .grid {
 .profileIdentity{flex:1;min-width:0}
 .profileIdentity h2{margin:3px 0;font-size:20px;overflow-wrap:anywhere}
 #profileClock{display:block;font-size:11px;font-variant-numeric:tabular-nums}
-#languageSlot{align-self:flex-start;flex:none}
-#appLanguage{width:62px;padding:8px 4px;margin:0;font-size:20px;background:#172033}
+#languageSlot{align-self:flex-start;flex:none;position:relative;z-index:20}
+#appLanguage{display:none}
+#languageToggle{width:44px;height:44px;border-radius:50%;margin:0;padding:0;background:transparent;border:1px solid #475569;color:white;font-size:25px;display:grid;place-items:center}
+#languageMenu{position:absolute;right:0;top:52px;width:172px;background:#172033;border:1px solid #475569;border-radius:16px;padding:5px;box-shadow:0 12px 30px #0008}
+#languageMenu[hidden]{display:none}
+#languageMenu button{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;color:#f8fafc;margin:0;padding:11px 9px;font-size:15px;border-radius:10px}
+#languageMenu button[aria-pressed=true]{background:#164e63;color:#ccfbf1}
+#languageMenu button[aria-pressed=true]::after{content:'✓';margin-left:auto}
 #homeFilters.hidden{display:none}
 #homeFilters{margin:8px 0 14px}
 #privacy{display:grid;place-items:center;background:transparent;color:white}
@@ -711,6 +717,19 @@ select.innerHTML = `
 `;
 $('languageSlot').append(select);
 select.value = lang;
+if(!select.value){lang='ne';select.value=lang;}
+const slot=$('languageSlot');
+const choices=[['ne','🇳🇵','नेपाली'],['en','🇬🇧','English'],['ja','🇯🇵','日本語']];
+const toggle=document.createElement('button');toggle.type='button';toggle.id='languageToggle';toggle.setAttribute('aria-label','Choose language');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','languageMenu');
+const menu=document.createElement('div');menu.id='languageMenu';menu.hidden=true;
+function closeMenu(){menu.hidden=true;toggle.setAttribute('aria-expanded','false');}
+function syncMenu(){toggle.textContent=choices.find(c=>c[0]===select.value)[1];menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===select.value)));}
+choices.forEach(([value,flag,name])=>{const b=document.createElement('button');b.type='button';b.dataset.lang=value;b.textContent=flag+'  '+name;b.onclick=()=>{select.value=value;select.dispatchEvent(new Event('change'));closeMenu();toggle.focus();};menu.append(b);});
+slot.append(toggle,menu);syncMenu();
+toggle.onclick=()=>{menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden));};
+document.addEventListener('click',e=>{if(!slot.contains(e.target))closeMenu();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){closeMenu();toggle.focus();}});
+select.addEventListener('change',syncMenu);
 
 const keys = Object.keys(words)
 .sort((a,b)=>b.length-a.length);
@@ -739,7 +758,7 @@ document.body,NodeFilter.SHOW_TEXT);
 let node;
 while(node = walker.nextNode()){
 const p = node.parentElement;
-if(!p || p.closest('script,style,textarea,#appLanguage,#profileNameDisplay,#greeting,#fileStatus,#history .entry p,#detailedReport tbody td:nth-child(4)')) continue;
+if(!p || p.closest('script,style,textarea,#languageSlot,#appLanguage,#profileNameDisplay,#greeting,#fileStatus,#history .entry p,#detailedReport tbody td:nth-child(4)')) continue;
 
 const previous = originals.get(node);
 const source = previous && node.nodeValue === previous.output
