@@ -1,12 +1,20 @@
-const CACHE = 'ghar-hisab-offline-v2';
+const CACHE = 'ghar-hisab-offline-v3';
 const INDEX = new URL('./index.html', self.registration.scope).href;
+
+async function freshPage() {
+  const url = new URL(INDEX);
+  url.searchParams.set('_update', Date.now());
+  const response = await fetch(url, {
+    cache: 'no-store'
+  });
+  if (!response.ok) throw new Error('Network error');
+  return response;
+}
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await cache.add(new Request(INDEX, {
-      cache: 'reload'
-    }));
+    await cache.put(INDEX, await freshPage());
     await self.skipWaiting();
   })());
 });
@@ -14,7 +22,6 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-
     await Promise.all(keys
       .filter(key =>
         key.startsWith('ghar-hisab-offline-') &&
@@ -22,7 +29,6 @@ self.addEventListener('activate', event => {
       )
       .map(key => caches.delete(key))
     );
-
     await self.clients.claim();
   })());
 });
@@ -35,29 +41,22 @@ self.addEventListener('fetch', event => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
+    const navigation = request.mode === 'navigate';
+    const key = navigation ? INDEX : request;
 
     try {
-      const response = await fetch(request, {
-        cache: 'no-store'
-      });
+      const response = navigation
+        ? await freshPage()
+        : await fetch(request, {cache: 'no-store'});
 
       if (!response.ok) throw new Error('Network error');
 
-      try {
-        await cache.put(
-          request.mode === 'navigate' ? INDEX : request,
-          response.clone()
-        );
-      } catch (error) {}
+      await cache.put(key, response.clone())
+        .catch(() => {});
 
       return response;
-
     } catch (error) {
-      const cached = await cache.match(
-        request.mode === 'navigate' ? INDEX : request
-      );
-
-      return cached || Response.error();
+      return await cache.match(key) || Response.error();
     }
   })());
 });
