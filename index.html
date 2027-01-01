@@ -102,9 +102,27 @@ main > .grid {
 #reports .rLine span:last-child{flex-shrink:0}
 #detailedReport{display:none!important}
 @media print{body *{visibility:hidden!important}#reports,#reports *{visibility:visible!important}#reports{position:absolute;left:0;top:0;width:100%;color:#111;background:white}#reports .card,#reports .rSummary div{background:white;color:#111}#reports .rControls,#reports button,nav,#detailedReport{display:none!important}#reports .green{color:#166534}#reports .red{color:#991b1b}#reports .rLine{break-inside:avoid}}
+</style><style>
+#brandHeader{display:flex;align-items:center;gap:10px;padding:12px 10px;background:#0d1422;color:#fff;border-radius:18px 18px 0 0;border-bottom:1px solid #293548}
+#brandHeader img{border-radius:12px;object-fit:contain;flex:none}
+#brandIdentity{flex:1;min-width:0}
+#brandHeader h1{font-size:clamp(17px,5vw,22px);line-height:1.25;margin:0;white-space:nowrap}
+#brandIdentity small{display:block;font-size:10px;line-height:1.4;color:#94a3b8}
+#brandHeader #quickTools{display:flex;flex-direction:row;gap:5px;align-items:center;flex:none}
+#brandHeader #quickTools button{display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;margin:0;color:#fff;background:#1b2638;border-radius:50%}
+#brandHeader #quickTools #openPrefs{width:26px;background:transparent}
+#brandHeader svg{width:22px;height:22px}
+#home .profileHeader{background:#0d1422;color:#fff;border-radius:0 0 18px 18px;padding:12px 10px;margin:0 0 8px;border:0}
+#home #profileOpen{width:48px!important;height:48px!important;border:0;box-shadow:none;background:#19363e;color:#5eead4}
+#languageSlot{display:none!important}
+body.light #brandHeader,body.light #home .profileHeader{background:#fff;color:#172033}
+body.light #brandHeader #quickTools button{color:#172033;background:#e2e8f0}
+body.light #brandHeader #quickTools #openPrefs{background:transparent}
+@media print{#brandHeader{display:none!important}}
 </style></head>
-<body>
+<body><section id="cloudGate" style="max-width:420px;margin:40px auto;padding:20px"><h1>घर हिसाब प्रो</h1><p id="cloudStatus" role="status">Connecting…</p><input id="cloudEmail" type="email" placeholder="Email"><input id="cloudPassword" type="password" placeholder="Password" autocomplete="current-password"><button id="cloudLogin">Email Login</button><button id="cloudSignup">Create account</button><button id="cloudGoogle">Google Login</button><button id="cloudReset" class="secondary">Reset password</button></section><style>body:not(.cloudReady) main,body:not(.cloudReady) nav{display:none!important}</style>
 <main>
+<header id="brandHeader"><img src="./icon-192.png" alt="" width="44" height="44"><div id="brandIdentity"><h1>घर हिसाब प्रो</h1><small>Personal Finance Manager</small></div></header>
 
 
 <div id="home" class="page">
@@ -224,10 +242,10 @@ let records=[],settings={},editing=null;
 let storageOK=true;
 
 try{
-records=JSON.parse(localStorage.getItem(KEY)||'[]');
+records=[];
 if(!Array.isArray(records))throw Error();
 records=records.map(r=>({...r,currency:r.currency||'JPY',category:r.category||(r.type==='income'?'तलब':'अन्य')}));
-settings=JSON.parse(localStorage.getItem(SETTINGS)||'{}')||{};
+settings={};
 }catch(e){
 storageOK=false;
 alert('पुरानो डाटा पढ्न सकिएन। डाटा नबदल्नुहोस्।');
@@ -244,7 +262,7 @@ function money(n){return (currency()==='JPY'?'¥':'रु ')+Number(n).toLocaleS
 function save(next){
 if(!storageOK)return false;
 try{
-localStorage.setItem(KEY,JSON.stringify(next));
+if(!window.cloudCanWrite())return false;
 records=next;
 return true;
 }catch(e){alert('डाटा सेभ भएन।');return false}
@@ -418,7 +436,7 @@ budget:Math.max(0,Number($('budget').value)),
 goal:Math.max(0,Number($('goal').value))
 }};
 try{
-localStorage.setItem(SETTINGS,JSON.stringify(next));
+if(!window.cloudCanWrite())return;
 settings=next;
 render();
 alert(tr('लक्ष्य सेभ भयो।'));
@@ -444,7 +462,7 @@ if(!data.records.every(r=>r&&r.id!=null&&typeof r.date==='string'&&/^\d{4}-\d{2}
 if(!confirm(tr('अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?')))return;
 if(save(data.records)){
 settings=data.settings||{};
-localStorage.setItem(SETTINGS,JSON.stringify(settings));
+
 loadGoals();
 render();
 alert(tr('ब्याकअप पुनःस्थापना भयो।')); $('backupFile').value=''; $('fileStatus').textContent=tr('फाइल छानिएको छैन');
@@ -796,7 +814,7 @@ document.body,NodeFilter.SHOW_TEXT);
 let node;
 while(node = walker.nextNode()){
 const p = node.parentElement;
-if(!p || p.closest('script,style,textarea,#languageSlot,#appLanguage,#profileNameDisplay,#greeting,#fileStatus,#history .entry p,#detailedReport tbody td:nth-child(4)')) continue;
+if(!p || p.closest('script,style,textarea,#brandIdentity,#cloudGate h1,#languageSlot,#appLanguage,#profileNameDisplay,#greeting,#fileStatus,#history .entry p,#detailedReport tbody td:nth-child(4)')) continue;
 
 const previous = originals.get(node);
 const source = previous && node.nodeValue === previous.output
@@ -842,19 +860,12 @@ applyLanguage();
 </script>
 
 
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
-      .catch(error => console.error(error));
-  });
-}
-</script>
+
 
 <script>
 (function(){
 let hidden=localStorage.getItem('gharHisabHidden')==='true';
-let profile={};try{profile=JSON.parse(localStorage.getItem('gharHisabProfile')||'{}')||{}}catch(e){}
+let profile={};try{profile={}}catch(e){}
 let pending='';
 const ids=['balance','previousBalance','monthlyBalance','income','expense'];
 function privacy(){
@@ -868,13 +879,13 @@ function greet(){
  const locale=({ne:'ne-NP',en:'en-GB',ja:'ja-JP'})[$('appLanguage').value]||'ne-NP';
  $('profileClock').textContent=new Intl.DateTimeFormat(locale,{timeZone:zone,calendar:'gregory',weekday:'short',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(now);
  $('greeting').textContent=tr(h<12?'शुभ प्रभात':h<18?'शुभ अपराह्न':'शुभ सन्ध्या');
- $('profileNameDisplay').textContent=profile.name||'';
- $('avatar').style.display=profile.photo?'block':'none';
- $('avatarDefault').style.display=profile.photo?'none':'inline';
- if(profile.photo)$('avatar').src=profile.photo;
+ $('profileNameDisplay').textContent=(window.cloudProfile||profile).name||'';
+ $('avatar').style.display=(window.cloudProfile||profile).photo?'block':'none';
+ $('avatarDefault').style.display=(window.cloudProfile||profile).photo?'none':'inline';
+ if((window.cloudProfile||profile).photo)$('avatar').src=(window.cloudProfile||profile).photo;
 }
 $('privacy').onclick=()=>{hidden=!hidden;localStorage.setItem('gharHisabHidden',String(hidden));render();};
-$('profileOpen').onclick=()=>{$('profileName').value=profile.name||'';pending=profile.photo||'';$('profileEditor').classList.toggle('hidden');};
+$('profileOpen').onclick=()=>{$('profileName').value=(window.cloudProfile||profile).name||'';pending=(window.cloudProfile||profile).photo||'';$('profileEditor').classList.toggle('hidden');};
 $('profileCancel').onclick=()=>$('profileEditor').classList.add('hidden');
 $('photoChoose').onclick=()=>$('photoInput').click();
 $('photoInput').onchange=()=>{
@@ -883,7 +894,7 @@ $('photoInput').onchange=()=>{
  img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const d=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-d)/2,(img.height-d)/2,d,d,0,0,256,256);pending=c.toDataURL('image/jpeg',0.8);URL.revokeObjectURL(url);};
  img.onerror=()=>URL.revokeObjectURL(url);img.src=url;
 };
-$('profileSave').onclick=()=>{const next={name:$('profileName').value.trim(),photo:pending};try{localStorage.setItem('gharHisabProfile',JSON.stringify(next));profile=next;greet();$('profileEditor').classList.add('hidden');}catch(e){alert(tr('सेभ भएन।'));}};
+$('profileSave').onclick=()=>{const next={name:$('profileName').value.trim(),photo:pending};try{window.cloudProfile=next;profile=next;greet();$('profileEditor').classList.add('hidden');}catch(e){alert(tr('सेभ भएन।'));}};
 $('chooseBackup').onclick=()=>$('backupFile').click();
 $('backupFile').onchange=()=>$('fileStatus').textContent=$('backupFile').files[0]?.name||tr('फाइल छानिएको छैन');
 const before=render;render=function(){before();privacy();greet();};
@@ -1012,5 +1023,76 @@ $('rDate').onchange=$('rCurrency').onchange=report;
 report();
 })();
 </script>
-</body>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {getFirestore,doc,getDocFromServer,runTransaction} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+const app=initializeApp({apiKey:"AIzaSyC5MPFltu_XLfYqMrgTzgcVSQsrdlk3wd8",authDomain:"ghar-hisab-pro.firebaseapp.com",projectId:"ghar-hisab-pro",storageBucket:"ghar-hisab-pro.firebasestorage.app",messagingSenderId:"994590457483",appId:"1:994590457483:web:92c7225e26ae240155de8e"});
+const auth=getAuth(app),db=getFirestore(app);
+let ref=null,version=0,last='',busy=false,ready=false,epoch=0;
+const status=$('cloudStatus');
+const bar=document.createElement('div');bar.className='card';bar.innerHTML='<small id="cloudAccount"></small><p id="cloudSync"></p><button id="cloudSave">Sync now</button><button id="cloudImport" class="secondary">Import old local data</button><button id="cloudOut" class="secondary">Logout</button>';document.querySelector('main').prepend(bar);
+const sync=$('cloudSync');
+window.accountReset=async()=>{if(!auth.currentUser?.email)throw Error('No email');await sendPasswordResetEmail(auth,auth.currentUser.email);};
+const snapshot=()=>JSON.stringify({records,settings,profile:window.cloudProfile||{}});
+window.cloudCanWrite=()=>ready&&!busy;
+function error(e){(ready?sync:status).textContent=e.message||String(e);}
+function action(id,fn){$(id).onclick=async()=>{try{await fn()}catch(e){error(e)}}}
+const email=()=>$('cloudEmail').value.trim(),password=()=>$('cloudPassword').value;
+action('cloudLogin',()=>signInWithEmailAndPassword(auth,email(),password()));
+action('cloudSignup',()=>createUserWithEmailAndPassword(auth,email(),password()));
+action('cloudGoogle',()=>signInWithPopup(auth,new GoogleAuthProvider()));
+action('cloudReset',async()=>{await sendPasswordResetEmail(auth,email());status.textContent='Password reset email requested.'});
+async function push(){
+ if(!ready||busy)return;
+ const payload=snapshot();if(payload===last)return;
+ if(new TextEncoder().encode(payload).length>850000){sync.textContent='Data too large. Download backup.';return;}
+ busy=true;const target=ref,v=version,e=epoch;
+ try{
+ await runTransaction(db,async tx=>{const d=await tx.get(target);if((d.data()?.version||0)!==v)throw Error('Cloud changed on another device. Download backup before reloading.');tx.set(target,{payload,version:v+1});});
+ if(e===epoch){version=v+1;last=payload;sync.textContent='Cloud saved ✓';}
+ }catch(err){error(err);throw err;}finally{busy=false;}
+}
+action('cloudSave',push);
+action('cloudOut',async()=>{if(busy)return;if(snapshot()!==last){await push();if(snapshot()!==last)throw Error('Unsaved data. Download backup first.');}await signOut(auth);});
+action('cloudImport',async()=>{
+ if(!ready||busy)return;
+ if(records.length||Object.keys(settings).length||version!==0)throw Error('Import only into a new empty account. Use backup restore if needed.');
+ const old=JSON.parse(localStorage.getItem(KEY)||'[]'),oldSettings=JSON.parse(localStorage.getItem(SETTINGS)||'{}');
+ if(!Array.isArray(old))throw Error('Invalid local data');
+ if(!confirm('Import '+old.length+' old transactions into this account?'))return;
+ records=old.map(r=>({...r,currency:r.currency||'JPY',category:r.category||(r.type==='income'?'तलब':'अन्य')}));settings=oldSettings;loadGoals();render();await push();
+});
+onAuthStateChanged(auth,async user=>{
+ const e=++epoch;ready=false;ref=null;document.body.classList.remove('cloudReady');$('cloudGate').hidden=false;
+ records=[];settings={};window.cloudProfile={};resetForm();loadGoals();render();
+ if(!user){status.textContent='Login to continue';return;}
+ status.textContent='Loading cloud data…';
+ try{
+ const target=doc(db,'users',user.uid,'data','account');const d=await getDocFromServer(target);if(e!==epoch)return;
+ const data=d.exists()?JSON.parse(d.data().payload):{records:[],settings:{},profile:{}};
+ if(!Array.isArray(data.records))throw Error('Invalid cloud data');
+ records=data.records;settings=data.settings||{};window.cloudProfile=data.profile||{};version=d.data()?.version||0;ref=target;last=snapshot();ready=true;
+ $('cloudAccount').textContent=user.email||user.uid;sync.textContent='Cloud loaded ✓';$('cloudGate').hidden=true;document.body.classList.add('cloudReady');loadGoals();show('home');
+ }catch(err){error(err);}
+});
+setInterval(()=>{if(ready&&!busy&&snapshot()!==last)push().catch(()=>{});},1500);
+window.addEventListener('beforeunload',e=>{if(ready&&snapshot()!==last){e.preventDefault();e.returnValue='';}});
+</script>
+<style>
+#quickTools{display:flex;gap:5px;align-items:center}#quickTools button{width:38px;padding:6px;margin:0;background:transparent;color:inherit;font-size:20px}#preferencesPanel,#noticePanel{position:fixed;inset:0;z-index:100;background:#0009;overflow:auto;padding:20px} .prefBox{max-width:480px;margin:20px auto;background:#1b2638;padding:18px;border-radius:20px}.prefBox label{display:block}.prefBox input[type=checkbox]{width:auto}body.light{background:#f1f5f9;color:#172033;color-scheme:light}body.light .card,body.light .prefBox,body.light nav{background:#fff;color:#172033}body.light input,body.light select,body.light textarea{background:#fff;color:#172033}body.light small,body.light label{color:#475569}body.light .hero small{color:white}body.light .hero{color:white}body.light .green{color:#15803d}body.light .red{color:#be123c}body.light #reports .rSummary div{background:#e2e8f0}body.light #reports .rTabs{background:#e2e8f0}
+</style>
+<div id="preferencesPanel" hidden><div class="prefBox"><h2>⚙ Settings</h2><button id="prefProfile">Profile</button><label>Language<select id="prefLang"><option value="ne">नेपाली</option><option value="en">English</option><option value="ja">日本語</option></select></label><label>Appearance<select id="prefTheme"><option value="dark">Dark</option><option value="light">Light</option></select></label><button id="prefReset">Password reset email</button><button id="prefBackup">Download backup</button><div id="prefCloud"></div><button id="prefClose" class="secondary">Close</button></div></div>
+<div id="noticePanel" hidden><div class="prefBox"><h2>🔔 Notifications</h2><label><input id="salaryReminder" type="checkbox"> Salary reminder (25th)</label><label><input id="dailyReminder" type="checkbox"> Daily accounting reminder</label><input id="reminderTime" type="time"><label><input id="budgetReminder" type="checkbox"> Budget exceeded alert</label><button id="noticeSave">Save reminders</button><div id="noticeList" role="status"></div><small>Reminders appear inside the app only; background push is not enabled.</small><button id="noticeClose" class="secondary">Close</button></div></div>
+<script>
+(()=>{const tools=document.createElement('div');tools.id='quickTools';tools.innerHTML='<button type="button" id="openNotice" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button><button type="button" id="openPrefs" aria-label="Settings"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>';$('brandHeader').append(tools);
+const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const theme=v=>{document.body.classList.toggle('light',v==='light');put('ghTheme',v)};theme(get('ghTheme','dark'));
+$('openPrefs').onclick=()=>{$('prefTheme').value=get('ghTheme','dark');$('prefLang').value=$('appLanguage').value;$('preferencesPanel').hidden=false;};$('prefClose').onclick=()=>{$('preferencesPanel').hidden=true};$('prefTheme').onchange=()=>theme($('prefTheme').value);$('prefLang').onchange=()=>{$('appLanguage').value=$('prefLang').value;$('appLanguage').dispatchEvent(new Event('change'))};$('prefProfile').onclick=()=>{$('preferencesPanel').hidden=true;show('home');$('profileOpen').click()};$('prefBackup').onclick=backup;$('prefReset').onclick=async()=>{try{await window.accountReset();alert('Password reset email requested.')}catch(e){alert(e.message)}};
+function prefs(){return settings.reminders||{salary:true,daily:true,time:'20:00',budget:true}};
+function notices(){if(!document.body.classList.contains('cloudReady'))return;const p=prefs(),d=new Date(),day=localToday(),month=day.slice(0,7),time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),messages=[];if(p.salary&&d.getDate()===25)messages.push('Salary day — record your salary.');if(p.daily&&time>=p.time&&!records.some(r=>r.date===day))messages.push('Daily reminder — record today’s accounts.');if(p.budget)for(const c of ['JPY','NPR']){const b=Number(settings[c]?.budget)||0;const e=total(records.filter(r=>r.currency===c&&r.date.startsWith(month)),'expense');if(b&&e>b)messages.push(c+': Monthly budget exceeded.');} $('noticeList').replaceChildren(...(messages.length?messages:['No current reminders.']).map(m=>{const el=document.createElement('p');el.textContent=m;return el}));$('openNotice').textContent=messages.length?'🔔 '+messages.length:'🔔';}
+$('openNotice').onclick=()=>{const p=prefs();$('salaryReminder').checked=p.salary;$('dailyReminder').checked=p.daily;$('reminderTime').value=p.time;$('budgetReminder').checked=p.budget;$('noticePanel').hidden=false;notices()};$('noticeClose').onclick=()=>{$('noticePanel').hidden=true};$('noticeSave').onclick=()=>{if(!window.cloudCanWrite()){alert('Cloud busy. Try again.');return;}settings={...settings,reminders:{salary:$('salaryReminder').checked,daily:$('dailyReminder').checked,time:$('reminderTime').value||'20:00',budget:$('budgetReminder').checked}};notices();$('noticePanel').hidden=true;};setInterval(()=>{notices();if(!document.body.classList.contains('cloudReady')){$('noticePanel').hidden=true;$('preferencesPanel').hidden=true;}const account=$('cloudAccount');if(account&&account.parentElement!==$('prefCloud'))$('prefCloud').append(account.parentElement);},500);
+})();
+</script></body>
 </html>
