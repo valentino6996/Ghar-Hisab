@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#16a34a">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ghar Hisab Pro</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+body{margin:0;background:#0b1220;color:#f8fafc;font-family:system-ui,sans-serif}
+main{max-width:650px;margin:auto;padding:20px 16px 100px}
+h1{font-size:26px;margin-bottom:4px}
+h2{font-size:19px}
+small,label{color:#94a3b8}
+.card{background:#1b2638;padding:18px;border-radius:20px;margin:14px 0}
+.hero{background:linear-gradient(135deg,#047857,#155e75);padding:25px;border-radius:24px}
+.big{font-size:36px;font-weight:800;margin:10px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.green{color:#4ade80}
+.red{color:#fb7185}
+input,select,button,textarea{font:inherit;width:100%;padding:13px;border:1px solid #334155;border-radius:12px;margin:6px 0}
+input,select,textarea{background:#0f172a;color:white}
+button{background:#2dd4bf;color:#042f2e;font-weight:700;border:0}
+.secondary{background:#334155;color:white}
+.danger{background:#7f1d1d;color:white}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:#172033;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+nav button{background:none;color:#94a3b8;font-size:12px;max-width:140px}
+nav button.active{color:#2dd4bf}
+.entry{padding:12px 0;border-bottom:1px solid #334155;overflow-wrap:anywhere}
+.track{height:10px;background:#334155;border-radius:20px;overflow:hidden}
+.fill{height:100%;background:#2dd4bf}
+.hidden{display:none}
+canvas{width:100%;max-height:260px}
+
+/* Mobile layout fix */
+#currency, #month {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+main > .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#month {
+  -webkit-appearance: none;
+  appearance: none;
+}
+#month::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: center;
+}
+@media (max-width: 480px) {
+  main > .grid { gap: 8px; }
+  #currency, #month {
+    font-size: 16px;
+    padding: 12px 8px;
+  }
+}
+
+
+.profileHeader{display:flex;align-items:center;gap:12px;padding:16px 0 18px;margin:0 0 8px;border-bottom:1px solid #334155}
+#profileOpen{background:#172c39;border:2px solid #5eead4;box-shadow:0 0 0 4px #163b40;margin:0;color:#ccfbf1}
+.profileIdentity{flex:1;min-width:0}
+.profileIdentity h2{margin:3px 0;font-size:20px;overflow-wrap:anywhere}
+#profileClock{display:block;font-size:11px;font-variant-numeric:tabular-nums}
+#languageSlot{align-self:flex-start;flex:none;position:relative;z-index:20}
+#appLanguage{display:none}
+#languageToggle{width:50px;height:30px;margin:0;padding:0 3px;background:transparent;border:0;box-shadow:none;color:white;font-size:23px;display:flex;align-items:center;justify-content:center;gap:6px;line-height:1;cursor:pointer}
+#languageToggle,#languageMenu button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#languageToggle:focus:not(:focus-visible),#languageMenu button:focus:not(:focus-visible){outline:none;box-shadow:none}
+#languageToggle:active{background:transparent;box-shadow:none;opacity:.75}
+#languageToggle .flagWave{display:inline-block;transform-origin:left center;animation:flagBreeze 1.8s ease-in-out infinite;will-change:transform}
+@keyframes flagBreeze{0%,100%{transform:perspective(65px) rotateY(-12deg) skewY(-5deg) scaleX(.96)}50%{transform:perspective(65px) rotateY(14deg) skewY(5deg) scaleX(1)}}
+@media(prefers-reduced-motion:reduce){#languageToggle .flagWave{animation:none}}
+#languageToggle:focus-visible,#languageMenu button:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px}
+#languageToggle::after{content:"";width:5px;height:5px;border-right:1.5px solid #2dd4bf;border-bottom:1.5px solid #2dd4bf;transform:rotate(45deg);margin-top:-3px}
+#languageToggle[aria-expanded=true]::after{transform:rotate(225deg);margin-top:3px}
+#languageMenu{position:absolute;right:0;top:38px;width:172px;background:#172033;border:1px solid #475569;border-radius:16px;padding:5px;box-shadow:0 12px 30px #0008}
+#languageMenu[hidden]{display:none}
+#languageMenu button{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;color:#f8fafc;margin:0;padding:11px 9px;font-size:15px;border-radius:10px}
+#languageMenu button[aria-pressed=true]{background:#164e63;color:#ccfbf1}
+#languageMenu button[aria-pressed=true]::after{content:'✓';margin-left:auto}
+#homeFilters.hidden{display:none}
+#homeFilters{margin:8px 0 14px}
+#privacy{display:grid;place-items:center;background:transparent;color:white}
+</style>
+<style>
+#reports .rTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#0f172a;padding:4px;border-radius:14px}
+#reports .rTabs button{font-size:12px;padding:10px 2px;background:transparent;color:#94a3b8;margin:0}
+#reports .rTabs button.active{background:#2dd4bf;color:#042f2e}
+#reports .rSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0}
+#reports .rSummary div{background:#0f172a;border-radius:12px;padding:10px 7px;overflow-wrap:anywhere}
+#reports .rSummary strong{display:block;margin-top:8px;font-size:17px}
+#reports .rBar{height:9px;border-radius:8px;background:#334155;overflow:hidden;margin:6px 0 14px}
+#reports .rBar i{display:block;height:100%;border-radius:8px}
+#reports .rLine{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #334155;overflow-wrap:anywhere}
+#reports .rLine span:last-child{flex-shrink:0}
+#detailedReport{display:none!important}
+@media print{body *{visibility:hidden!important}#reports,#reports *{visibility:visible!important}#reports{position:absolute;left:0;top:0;width:100%;color:#111;background:white}#reports .card,#reports .rSummary div{background:white;color:#111}#reports .rControls,#reports button,nav,#detailedReport{display:none!important}#reports .green{color:#166534}#reports .red{color:#991b1b}#reports .rLine{break-inside:avoid}}
+</style></head>
+<body><section id="cloudGate" style="max-width:420px;margin:40px auto;padding:20px"><h1>घर हिसाब प्रो</h1><p id="cloudStatus" role="status">Connecting…</p><input id="cloudEmail" type="email" placeholder="Email"><input id="cloudPassword" type="password" placeholder="Password" autocomplete="current-password"><button id="cloudLogin">Email Login</button><button id="cloudSignup">Create account</button><button id="cloudGoogle">Google Login</button><button id="cloudReset" class="secondary">Reset password</button></section><style>body:not(.cloudReady) main,body:not(.cloudReady) nav{display:none!important}</style>
+<main>
+
+
+<div id="home" class="page">
+<div class="profileHeader"><button id="profileOpen" aria-label="Profile" style="width:64px;height:64px;border-radius:50%;padding:0;overflow:hidden;flex:none"><img id="avatar" alt="" style="width:100%;height:100%;object-fit:cover;display:none"><span id="avatarDefault">👤</span></button><div class="profileIdentity"><small id="greeting"></small><h2 id="profileNameDisplay"></h2><small id="profileClock"></small></div><div id="languageSlot"></div></div>
+<div id="homeFilters" class="grid">
+<select id="currency">
+<option value="JPY">🇯🇵 जापानी येन</option>
+<option value="NPR">🇳🇵 नेपाली रुपैयाँ</option>
+</select>
+<input type="text" id="month" readonly aria-label="Gregorian month" inputmode="none">
+</div>
+<div id="profileEditor" class="card hidden"><h2>प्रोफाइल</h2><input id="profileName" placeholder="नाम" maxlength="80"><button id="photoChoose" class="secondary">फोटो छान्नुहोस्</button><input id="photoInput" type="file" accept="image/*" style="display:none"><button id="profileSave">सेभ गर्नुहोस्</button><button id="profileCancel" class="secondary">रद्द गर्नुहोस्</button></div>
+<div class="hero"><button id="privacy" type="button" style="float:right;width:48px;margin:0;padding:8px" aria-label="Hide balances"></button>
+<small>महिनाको बाँकी रकम</small>
+<div class="big" id="balance">0</div>
+<small id="period" hidden></small>
+</div>
+<div class="grid">
+<div class="card green">आम्दानी<h2 id="income">0</h2></div>
+<div class="card red">खर्च<h2 id="expense">0</h2></div>
+</div>
+<div class="card">
+<h2>💰 मासिक बजेट</h2>
+<p id="budgetText"></p>
+<div class="track"><div class="fill" id="budgetBar"></div></div>
+</div>
+<div class="card">
+<h2>📊 खर्चको ग्राफ</h2>
+<canvas id="chart" width="500" height="250"></canvas>
+<div id="categories"></div>
+</div>
+<button onclick="show('hisab')">＋ नयाँ हिसाब</button>
+</div>
+
+<div id="hisab" class="page hidden">
+<div class="card">
+<h2 id="formTitle">नयाँ हिसाब</h2>
+<form id="form">
+<input type="text" id="date" readonly aria-label="Gregorian date" inputmode="none">
+<select id="type">
+<option value="income">आम्दानी</option>
+<option value="expense">खर्च</option>
+</select>
+<select id="category">
+<option>तलब</option>
+<option>खाना</option>
+<option>कोठाभाडा</option>
+<option>बिजुली / पानी</option>
+<option>यातायात</option>
+<option>किनमेल</option>
+<option>स्वास्थ्य</option>
+<option>मनोरञ्जन</option>
+<option>परिवार</option>
+<option>ऋण</option>
+<option>अन्य</option>
+</select>
+<input id="note" placeholder="विवरण">
+<input type="number" id="amount" min="1" step="1" placeholder="रकम" required>
+<button>सेभ गर्नुहोस्</button>
+<button type="button" class="secondary" onclick="resetForm()">रद्द गर्नुहोस्</button>
+</form>
+</div>
+<div class="card">
+<h2>हिसाबको इतिहास</h2>
+<input id="search" placeholder="🔍 हिसाब खोज्नुहोस्">
+<div id="history"></div>
+</div>
+</div>
+
+<div id="reports" class="page hidden">
+<div class="card">
+<h2>📈 रिपोर्ट</h2>
+<select id="mode">
+<option value="daily">दैनिक रिपोर्ट</option>
+<option value="weekly">साप्ताहिक रिपोर्ट</option>
+<option value="monthly">मासिक रिपोर्ट</option>
+<option value="yearly">वार्षिक रिपोर्ट</option>
+</select>
+<div id="reportRows"></div>
+</div>
+</div>
+
+<div id="goals" class="page hidden">
+<div class="card">
+<h2>🎯 बचत र बजेट</h2>
+<label>मासिक खर्चको बजेट</label>
+<input id="budget" type="number" min="0">
+<label>बचतको लक्ष्य</label>
+<input id="goal" type="number" min="0">
+<button onclick="saveGoals()">लक्ष्य सेभ गर्नुहोस्</button>
+<p id="goalText"></p>
+<div class="track"><div class="fill" id="goalBar"></div></div>
+</div>
+<div class="card">
+<h2>🔐 डाटा ब्याकअप</h2>
+<button onclick="backup()">ब्याकअप डाउनलोड</button>
+
+
+<button class="secondary" id="chooseBackup">ब्याकअप फाइल छान्नुहोस्</button><span id="fileStatus">फाइल छानिएको छैन</span><input id="backupFile" type="file" accept=".json,application/json" style="display:none"><button class="secondary" onclick="restore()">ब्याकअप पुनःस्थापना</button>
+<small>ब्राउजरको डाटा मेटाउनुअघि ब्याकअप राख्नुहोस्।</small>
+</div>
+</div>
+</main>
+
+<nav>
+<button onclick="show('home')" data-page="home">🏠<br>Home</button>
+<button onclick="show('hisab')" data-page="hisab">💳<br>हिसाब</button>
+<button onclick="show('reports')" data-page="reports">📊<br>रिपोर्ट</button>
+<button onclick="show('goals')" data-page="goals">🎯<br>लक्ष्य</button>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY='gharHisab';
+const SETTINGS='gharHisabSettings';
+let records=[],settings={},editing=null;
+let storageOK=true;
+
+try{
+records=[];
+if(!Array.isArray(records))throw Error();
+records=records.map(r=>({...r,currency:r.currency||'JPY',category:r.category||(r.type==='income'?'तलब':'अन्य')}));
+settings={};
+}catch(e){
+storageOK=false;
+alert('पुरानो डाटा पढ्न सकिएन। डाटा नबदल्नुहोस्।');
+}
+
+const now=new Date();
+function localToday(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+const today=localToday();
+$('date').value=localToday();
+$('month').value=today.slice(0,7);
+
+function currency(){return $('currency').value}
+function money(n){return (currency()==='JPY'?'¥':'रु ')+Number(n).toLocaleString('en-US')}
+function save(next){
+if(!storageOK)return false;
+try{
+if(!window.cloudCanWrite())return false;
+records=next;
+return true;
+}catch(e){alert('डाटा सेभ भएन।');return false}
+}
+function selected(){
+return records.filter(r=>r.currency===currency()&&r.date.startsWith($('month').value));
+}
+function total(rows,type){
+return rows.filter(r=>r.type===type).reduce((s,r)=>s+Number(r.amount),0);
+}
+function show(id){
+ $('homeFilters').classList.toggle('hidden',id!=='home');
+document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!==id));
+document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
+render();
+window.scrollTo(0,0);
+}
+function render(){
+const rows=selected();
+const inc=total(rows,'income'),exp=total(rows,'expense');
+$('income').textContent=money(inc);
+$('expense').textContent=money(exp);
+$('balance').textContent=money(inc-exp);
+$('period').textContent=$('month').value;
+const s=settings[currency()]||{};
+const budget=Number(s.budget)||0;
+$('budgetText').textContent=money(exp)+' / '+(budget?money(budget):'बजेट तोकिएको छैन');
+$('budgetBar').style.width=(budget?Math.min(100,exp/budget*100):0)+'%';
+$('budgetBar').style.background=budget&&exp>budget?'#fb7185':'#2dd4bf';
+const all=records.filter(r=>r.currency===currency());
+const savings=total(all,'income')-total(all,'expense');
+const goal=Number(s.goal)||0;
+$('goalText').textContent=money(savings)+' / '+(goal?money(goal):'लक्ष्य तोकिएको छैन');
+$('goalBar').style.width=(goal?Math.max(0,Math.min(100,savings/goal*100)):0)+'%';
+draw(rows);
+history();
+report();
+}
+
+function draw(rows){
+const cats=Object.create(null);
+rows.filter(r=>r.type==='expense').forEach(r=>cats[r.category]=(cats[r.category]||0)+Number(r.amount));
+const entries=Object.entries(cats);
+const colors=['#2dd4bf','#60a5fa','#fbbf24','#c084fc','#fb7185','#a3e635'];
+const ctx=$('chart').getContext('2d');
+ctx.clearRect(0,0,500,250);
+const sum=entries.reduce((s,x)=>s+x[1],0);
+let angle=-Math.PI/2;
+$('categories').replaceChildren();
+ctx.beginPath();
+ctx.arc(250,125,85,0,Math.PI*2);
+ctx.strokeStyle='#334155';
+ctx.lineWidth=30;
+ctx.stroke();
+entries.forEach(([name,value],i)=>{
+const next=angle+value/sum*Math.PI*2;
+ctx.beginPath();
+ctx.arc(250,125,85,angle,next);
+ctx.strokeStyle=colors[i%colors.length];
+ctx.lineWidth=30;
+ctx.stroke();
+angle=next;
+const div=document.createElement('p');
+div.style.color=colors[i%colors.length];
+div.textContent=name+' — '+money(value)+' ('+Math.round(value/sum*100)+'%)';
+$('categories').append(div);
+});
+ctx.fillStyle='white';
+ctx.textAlign='center';
+ctx.font='bold 22px system-ui';
+ctx.fillText(money(sum),250,132);
+}
+
+function history(){
+$('history').replaceChildren();
+const query=$('search').value.toLowerCase();
+const rows=selected().filter(r=>(r.note+' '+r.category).toLowerCase().includes(query)).sort((a,b)=>b.date.localeCompare(a.date));
+rows.forEach(r=>{
+const div=document.createElement('div');
+div.className='entry';
+const title=document.createElement('strong');
+title.textContent=r.category+' | '+(r.type==='income'?'+':'−')+money(r.amount);
+title.className=r.type==='income'?'green':'red';
+const note=document.createElement('p');
+note.textContent=r.date+' — '+r.note;
+const actions=document.createElement('div');
+actions.className='grid';
+const edit=document.createElement('button');
+edit.textContent='✏️ सच्याउने';
+edit.className='secondary';
+edit.onclick=()=>{
+editing=r.id;
+$('date').value=r.date;
+$('type').value=r.type;
+$('category').value=r.category;
+$('note').value=r.note;
+$('amount').value=r.amount;
+$('formTitle').textContent='हिसाब सच्याउनुहोस्';
+window.scrollTo(0,0);
+};
+const del=document.createElement('button');
+del.textContent='मेटाउने';
+del.className='danger';
+del.onclick=()=>{
+if(confirm(tr('यो हिसाब मेटाउने हो?'))&&save(records.filter(x=>x.id!==r.id))){
+resetForm();render();
+}
+};
+actions.append(edit,del);
+div.append(title,note,actions);
+$('history').append(div);
+});
+if(!rows.length)$('history').textContent='कुनै हिसाब छैन।';
+}
+
+function resetForm(){
+editing=null;
+$('form').reset();
+$('date').value=localToday();
+$('formTitle').textContent='नयाँ हिसाब';
+}
+
+$('form').onsubmit=e=>{
+e.preventDefault();
+const amount=Number($('amount').value);
+if(!Number.isSafeInteger(amount)||amount<1)return;
+const r={
+id:editing??Date.now()+'-'+Math.random(),
+date:$('date').value,
+type:$('type').value,
+category:$('category').value,
+note:$('note').value.trim(),
+amount,
+currency:currency()
+};
+const next=editing!==null?records.map(x=>x.id===editing?r:x):[...records,r];
+if(save(next)){
+$('month').value=r.date.slice(0,7);
+resetForm();
+render();
+}
+};
+
+function report(){
+const mode=$('mode').value;
+const rows=records.filter(r=>r.currency===currency()&&(mode==='daily'?r.date.startsWith($('month').value):mode==='monthly'?r.date.startsWith($('month').value.slice(0,4)):true));
+const groups={};
+rows.forEach(r=>{
+const k=r.date.slice(0,mode==='daily'?10:mode==='monthly'?7:4);
+(groups[k]??=[]).push(r);
+});
+$('reportRows').replaceChildren();
+Object.keys(groups).sort().reverse().forEach(k=>{
+const div=document.createElement('div');
+div.className='entry';
+const a=total(groups[k],'income'),b=total(groups[k],'expense');
+div.textContent=k+' | आम्दानी '+money(a)+' | खर्च '+money(b)+' | बाँकी '+money(a-b);
+$('reportRows').append(div);
+});
+if(!rows.length)$('reportRows').textContent='रिपोर्ट उपलब्ध छैन।';
+}
+
+function loadGoals(){
+const s=settings[currency()]||{};
+$('budget').value=s.budget||'';
+$('goal').value=s.goal||'';
+}
+function saveGoals(){
+const next={...settings,[currency()]:{
+budget:Math.max(0,Number($('budget').value)),
+goal:Math.max(0,Number($('goal').value))
+}};
+try{
+if(!window.cloudCanWrite())return;
+settings=next;
+render();
+alert(tr('लक्ष्य सेभ भयो।'));
+}catch(e){alert('सेभ भएन।')}
+}
+function backupData(){
+return JSON.stringify({records,settings});
+}
+function backup(){
+const url=URL.createObjectURL(new Blob([backupData()],{type:'application/json'}));
+const a=document.createElement('a');
+a.href=url;
+a.download='ghar-hisab-backup-'+new Date().toLocaleDateString('sv-SE')+'.json';
+document.body.append(a);
+a.click();a.remove();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function restore(){
+try{
+const file=$('backupFile').files[0]; if(!file){alert(tr('फाइल छानिएको छैन'));return;} const data=JSON.parse(await file.text());
+if(!Array.isArray(data.records))throw Error();
+if(!data.records.every(r=>r&&r.id!=null&&typeof r.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&['income','expense'].includes(r.type)&&Number.isSafeInteger(r.amount)&&r.amount>0&&['JPY','NPR'].includes(r.currency)))throw Error();
+if(!confirm(tr('अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?')))return;
+if(save(data.records)){
+settings=data.settings||{};
+
+loadGoals();
+render();
+alert(tr('ब्याकअप पुनःस्थापना भयो।')); $('backupFile').value=''; $('fileStatus').textContent=tr('फाइल छानिएको छैन');
+}
+}catch(e){alert(tr('ब्याकअप फाइल मिलेन वा सेभ भएन।'))}
+}
+
+$('currency').onchange=()=>{
+resetForm();
+loadGoals();
+render();
+};
+$('month').onchange=render;
+$('search').oninput=history;
+$('mode').onchange=report;
+loadGoals();
+show('home');
+</script>
+  
+<script>
+const originalRender = render;
+
+const extra = document.createElement('div');
+extra.className = 'card';
+extra.innerHTML = `
+<small>अघिल्ला महिनाको जम्मा बचत</small>
+<h2 id="previousBalance">0</h2>
+<hr>
+<small>यो महिनाको बाँकी रकम</small>
+<h2 id="monthlyBalance">0</h2>
+`;
+
+document.querySelector('#home .hero').after(extra);
+
+document.querySelector('#home .hero small').textContent =
+'अहिलेसम्मको कुल बाँकी रकम';
+
+render = function(){
+  originalRender();
+
+  const month = $('month').value;
+  const all = records.filter(
+    r => r.currency === currency()
+  );
+
+  const previous = all.filter(
+    r => r.date.slice(0,7) < month
+  );
+
+  const current = all.filter(
+    r => r.date.slice(0,7) === month
+  );
+
+  const oldBalance =
+    total(previous,'income') -
+    total(previous,'expense');
+
+  const newBalance =
+    total(current,'income') -
+    total(current,'expense');
+
+  $('previousBalance').textContent =
+    money(oldBalance);
+
+  $('monthlyBalance').textContent =
+    money(newBalance);
+
+  $('balance').textContent =
+    money(oldBalance + newBalance);
+};
+
+render();
+</script>
+
+<script>
+(function(){
+  const monthInput = document.getElementById('month');
+  const savedMonth = localStorage.getItem('gharHisabMonth');
+
+  if(savedMonth) monthInput.value = savedMonth;
+
+  const oldRender = render;
+
+  const reportBox = document.createElement('div');
+  reportBox.className = 'card';
+  reportBox.id = 'detailedReport';
+
+  document.getElementById('reports').appendChild(reportBox);
+
+  function safe(value){
+    const el = document.createElement('span');
+    el.textContent = String(value ?? '');
+    return el.innerHTML;
+  }
+
+  function updateNewReport(){
+    const month = monthInput.value;
+    const [year, m] = month.split('-').map(Number);
+    const d = new Date(year, m-2, 1);
+
+    const previousMonth =
+      d.getFullYear() + '-' +
+      String(d.getMonth()+1).padStart(2,'0');
+
+    const all = records.filter(
+      r => r.currency === currency()
+    );
+
+    const previous = all.filter(
+      r => r.date.slice(0,7) === previousMonth
+    );
+
+    const current = all.filter(
+      r => r.date.slice(0,7) === month
+    ).sort((a,b)=>a.date.localeCompare(b.date));
+
+    const net = rows =>
+      total(rows,'income') -
+      total(rows,'expense');
+
+    $('previousBalance').textContent =
+      money(net(previous));
+
+    $('monthlyBalance').textContent =
+      money(net(current));
+
+    $('balance').textContent =
+      money(net(all));
+
+    const mode = $('mode').value;
+    const titles = {daily:'विस्तृत दैनिक रिपोर्ट',weekly:'विस्तृत साप्ताहिक रिपोर्ट',monthly:'विस्तृत मासिक रिपोर्ट',yearly:'विस्तृत वार्षिक रिपोर्ट'};
+    const detail = all.filter(r => mode === 'daily' ? r.date.startsWith(month) : mode === 'weekly' ? (()=>{const [a,b]=weekRange(r.date).split(' – ');return a.slice(0,7)<=month && b.slice(0,7)>=month;})() : mode === 'monthly' ? r.date.startsWith(month.slice(0,4)) : true).sort((a,b)=>a.date.localeCompare(b.date));
+    const rows = detail.map(r => `
+      <tr>
+        <td>${safe(r.date)}</td>
+        <td>${r.type === 'income' ?
+          'आम्दानी' : 'खर्च'}</td>
+        <td>${safe(r.category)}</td>
+        <td>${safe(r.note)}</td>
+        <td>${safe(money(r.amount))}</td>
+      </tr>
+    `).join('');
+
+    reportBox.innerHTML = `
+      <h2>${titles[mode]}</h2>
+      <p>${safe(mode === 'yearly' ? '' : mode === 'monthly' ? month.slice(0,4) : month)}</p>
+      <p>आम्दानी: ${money(total(detail,'income'))}</p>
+      <p>खर्च: ${money(total(detail,'expense'))}</p>
+      <p>बाँकी: ${money(net(detail))}</p>
+
+      <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead>
+          <tr>
+            <th>मिति</th>
+            <th>प्रकार</th>
+            <th>शीर्षक</th>
+            <th>विवरण</th>
+            <th>रकम</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows || '<tr><td colspan="5">हिसाब छैन</td></tr>'}
+        </tbody>
+      </table>
+      </div>
+
+      <button id="printMonthlyReport"
+        style="width:100%;margin-top:16px;padding:14px;background:#059669;color:white;border:0;border-radius:12px">
+        PDF सेभ गर्नुहोस्
+      </button>
+    `;
+
+    document.getElementById('printMonthlyReport')
+      .onclick = () => window.print();
+  }
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #detailedReport th,
+    #detailedReport td{
+      padding:8px 4px;
+      text-align:left;
+      border-bottom:1px solid #64748b;
+    }
+
+    @media print{
+      body *{
+        visibility:hidden !important;
+      }
+      #detailedReport,
+      #detailedReport *{
+        visibility:visible !important;
+        color:black !important;
+        background:white !important;
+      }
+      #detailedReport{
+        position:absolute !important;
+        left:0;
+        top:0;
+        width:100%;
+        margin:0;
+        box-sizing:border-box;
+      }
+      #printMonthlyReport{
+        display:none !important;
+      }
+      @page{
+        size:A4;
+        margin:12mm;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+
+  render = function(){
+    oldRender();
+    updateNewReport();
+  };
+
+  monthInput.addEventListener('change',()=>{
+    localStorage.setItem(
+      'gharHisabMonth',
+      monthInput.value
+    );
+    render();
+  });
+
+  render();
+})();
+</script>
+<script>
+function weekRange(date){
+  const d=new Date(date+'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));
+  const start=d.toISOString().slice(0,10);
+  d.setUTCDate(d.getUTCDate()+6);
+  return start+' – '+d.toISOString().slice(0,10);
+}
+report = function(){
+  const mode = $('mode').value;
+  const month = $('month').value;
+  const groups = {};
+
+  records.filter(r =>
+    r.currency === currency() &&
+    (mode === 'weekly'
+      ? (()=>{const [a,b]=weekRange(r.date).split(' – ');return a.slice(0,7)<=month && b.slice(0,7)>=month;})()
+      : mode === 'daily'
+      ? r.date.startsWith(month)
+      : mode === 'monthly'
+      ? r.date.startsWith(month.slice(0,4))
+      : true)
+  ).forEach(r => {
+    const k = mode === 'weekly' ? weekRange(r.date) : r.date.slice(0,
+      mode === 'daily' ? 10 :
+      mode === 'monthly' ? 7 : 4);
+    (groups[k] ??= []).push(r);
+  });
+
+  $('reportRows').innerHTML = `
+    <div style="overflow-x:auto">
+    <table style="width:100%;font-size:12px;
+    text-align:center;border-collapse:collapse">
+    <thead>
+    <tr>
+      <th>मिति</th>
+      <th>आम्दानी</th>
+      <th>खर्च</th>
+      <th>बाँकी</th>
+    </tr>
+    </thead>
+    <tbody>
+    ${Object.keys(groups).sort().reverse().map(k=>{
+      const a=total(groups[k],'income');
+      const b=total(groups[k],'expense');
+      return `<tr style="height:48px;
+      border-bottom:1px solid #334155">
+      <td>${k}</td>
+      <td class="green">${money(a)}</td>
+      <td class="red">${money(b)}</td>
+      <td>${money(a-b)}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="4">हिसाब छैन</td></tr>'}
+    </tbody>
+    </table>
+    </div>`;
+};
+
+$('mode').onchange = () => render();
+report();
+</script>
+  
+<script>
+(function(){
+const words = {"अहिलेसम्मको कुल बाँकी रकम": "Total Balance", "अघिल्ला महिनाको जम्मा बचत": "Previous Month Savings", "यो महिनाको बाँकी रकम": "Monthly Balance", "महिनाको बाँकी रकम": "Monthly Balance", "जापानी येन": "Japanese Yen", "नेपाली रुपैयाँ": "Nepalese Rupee", "आम्दानी": "Income", "खर्च": "Expense", "मासिक बजेट": "Monthly Budget", "खर्चको ग्राफ": "Expense Chart", "नयाँ हिसाब": "New Transaction", "हिसाब सच्याउनुहोस्": "Edit Transaction", "तलब": "Salary", "खाना": "Food", "कोठाभाडा": "Rent", "बिजुली / पानी": "Utilities", "यातायात": "Transport", "किनमेल": "Shopping", "स्वास्थ्य": "Health", "मनोरञ्जन": "Entertainment", "परिवार": "Family", "ऋण": "Loan", "अन्य": "Other", "विवरण": "Description", "रकम": "Amount", "सेभ गर्नुहोस्": "Save", "रद्द गर्नुहोस्": "Cancel", "हिसाबको इतिहास": "Transaction History", "हिसाब खोज्नुहोस्": "Search Transactions", "साप्ताहिक रिपोर्ट": "Weekly Report", "दैनिक रिपोर्ट": "Daily Report", "मासिक रिपोर्ट": "Monthly Report", "वार्षिक रिपोर्ट": "Yearly Report", "विस्तृत दैनिक रिपोर्ट": "Detailed Daily Report", "विस्तृत साप्ताहिक रिपोर्ट": "Detailed Weekly Report", "विस्तृत वार्षिक रिपोर्ट": "Detailed Yearly Report", "विस्तृत मासिक रिपोर्ट": "Detailed Monthly Report", "बचत र बजेट": "Savings and Budget", "मासिक खर्चको बजेट": "Monthly Expense Budget", "बचतको लक्ष्य": "Savings Goal", "लक्ष्य सेभ गर्नुहोस्": "Save Goals", "डाटा ब्याकअप": "Data Backup", "ब्याकअप डाउनलोड": "Download Backup", "ब्याकअप कपी": "Copy Backup", "ब्याकअप कोड": "Backup Code", "ब्याकअप पुनःस्थापना": "Restore Backup", "ब्राउजरको डाटा मेटाउनुअघि ब्याकअप राख्नुहोस्।": "Back up before clearing browser data.", "बजेट तोकिएको छैन": "No budget set", "लक्ष्य तोकिएको छैन": "No goal set", "सच्याउने": "Edit", "मेटाउने": "Delete", "कुनै हिसाब छैन।": "No transactions", "रिपोर्ट उपलब्ध छैन।": "No reports available", "हिसाब छैन": "No transactions", "PDF सेभ गर्नुहोस्": "Save PDF", "महिना": "Month", "मिति": "Date", "प्रकार": "Type", "शीर्षक": "Category", "बाँकी": "Balance", "हिसाब": "Transactions", "रिपोर्ट": "Reports", "लक्ष्य": "Goals", "ब्याकअप फाइल छान्नुहोस्": "Choose Backup File", "फाइल छानिएको छैन": "No file selected", "ब्याकअप पुनःस्थापना भयो।": "Backup restored.", "ब्याकअप फाइल मिलेन वा सेभ भएन।": "Invalid backup or save failed.", "अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?": "Replace current records with backup?", "प्रोफाइल": "Profile", "नाम": "Name", "फोटो छान्नुहोस्": "Choose photo", "शुभ प्रभात": "Good morning", "शुभ अपराह्न": "Good afternoon", "शुभ सन्ध्या": "Good evening", "रकम लुकाउनुहोस्": "Hide balances", "रकम देखाउनुहोस्": "Show balances", "Home": "Home", "यो हिसाब मेटाउने हो?": "Delete this transaction?", "लक्ष्य सेभ भयो।": "Goals saved.", "सेभ भएन।": "Save failed.", "डाटा सेभ भएन।": "Data could not be saved."};
+const japanese = {"अहिलेसम्मको कुल बाँकी रकम": "総残高", "अघिल्ला महिनाको जम्मा बचत": "前月の貯蓄", "यो महिनाको बाँकी रकम": "月間残高", "महिनाको बाँकी रकम": "月間残高", "जापानी येन": "日本円", "नेपाली रुपैयाँ": "ネパールルピー", "आम्दानी": "収入", "खर्च": "支出", "मासिक बजेट": "月間予算", "खर्चको ग्राफ": "支出グラフ", "नयाँ हिसाब": "新規取引", "हिसाब सच्याउनुहोस्": "取引を編集", "तलब": "給与", "खाना": "食費", "कोठाभाडा": "家賃", "बिजुली / पानी": "光熱費", "यातायात": "交通費", "किनमेल": "買い物", "स्वास्थ्य": "医療", "मनोरञ्जन": "娯楽", "परिवार": "家族", "ऋण": "借入", "अन्य": "その他", "विवरण": "詳細", "रकम": "金額", "सेभ गर्नुहोस्": "保存", "रद्द गर्नुहोस्": "キャンセル", "हिसाबको इतिहास": "取引履歴", "हिसाब खोज्नुहोस्": "取引を検索", "साप्ताहिक रिपोर्ट": "週次レポート", "दैनिक रिपोर्ट": "日次レポート", "मासिक रिपोर्ट": "月次レポート", "वार्षिक रिपोर्ट": "年次レポート", "विस्तृत दैनिक रिपोर्ट": "詳細日次レポート", "विस्तृत साप्ताहिक रिपोर्ट": "詳細週次レポート", "विस्तृत वार्षिक रिपोर्ट": "詳細年次レポート", "विस्तृत मासिक रिपोर्ट": "詳細月次レポート", "बचत र बजेट": "貯蓄と予算", "मासिक खर्चको बजेट": "月間支出予算", "बचतको लक्ष्य": "貯蓄目標", "लक्ष्य सेभ गर्नुहोस्": "目標を保存", "डाटा ब्याकअप": "データバックアップ", "ब्याकअप डाउनलोड": "バックアップをダウンロード", "ब्याकअप कपी": "バックアップをコピー", "ब्याकअप कोड": "バックアップコード", "ब्याकअप पुनःस्थापना": "バックアップを復元", "ब्राउजरको डाटा मेटाउनुअघि ब्याकअप राख्नुहोस्।": "ブラウザのデータを消去する前にバックアップしてください。", "बजेट तोकिएको छैन": "予算未設定", "लक्ष्य तोकिएको छैन": "目標未設定", "सच्याउने": "編集", "मेटाउने": "削除", "कुनै हिसाब छैन।": "取引がありません", "रिपोर्ट उपलब्ध छैन।": "レポートがありません", "हिसाब छैन": "取引なし", "PDF सेभ गर्नुहोस्": "PDFを保存", "महिना": "月", "मिति": "日付", "प्रकार": "種類", "शीर्षक": "分類", "बाँकी": "残高", "हिसाब": "取引", "रिपोर्ट": "レポート", "लक्ष्य": "目標", "ब्याकअप फाइल छान्नुहोस्": "バックアップファイルを選択", "फाइल छानिएको छैन": "ファイル未選択", "ब्याकअप पुनःस्थापना भयो।": "復元しました。", "ब्याकअप फाइल मिलेन वा सेभ भएन।": "バックアップが無効か保存に失敗しました。", "अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?": "現在のデータをバックアップで置き換えますか？", "प्रोफाइल": "プロフィール", "नाम": "名前", "फोटो छान्नुहोस्": "写真を選択", "शुभ प्रभात": "おはようございます", "शुभ अपराह्न": "こんにちは", "शुभ सन्ध्या": "こんばんは", "रकम लुकाउनुहोस्": "残高を非表示", "रकम देखाउनुहोस्": "残高を表示", "Home": "ホーム", "यो हिसाब मेटाउने हो?": "この取引を削除しますか？", "लक्ष्य सेभ भयो।": "目標を保存しました。", "सेभ भएन।": "保存に失敗しました。", "डाटा सेभ भएन।": "データを保存できませんでした。"};
+
+let lang = localStorage.getItem('gharHisabLang') || 'ne';
+
+const select = document.createElement('select');
+select.id = 'appLanguage'; select.setAttribute('aria-label','Language');
+select.innerHTML = `
+<option value="ne">🇳🇵</option>
+<option value="en">🇬🇧</option><option value="ja">🇯🇵</option>
+`;
+$('languageSlot').append(select);
+select.value = lang;
+if(!select.value){lang='ne';select.value=lang;}
+const slot=$('languageSlot');
+const choices=[['ne','🇳🇵','नेपाली'],['en','🇬🇧','English'],['ja','🇯🇵','日本語']];
+const toggle=document.createElement('button');toggle.type='button';toggle.id='languageToggle';toggle.setAttribute('aria-label','Choose language');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','languageMenu');
+const menu=document.createElement('div');menu.id='languageMenu';menu.hidden=true;
+function closeMenu(){menu.hidden=true;toggle.setAttribute('aria-expanded','false');if(slot.contains(document.activeElement))document.activeElement.blur();}
+function syncMenu(){const flag=document.createElement('span');flag.className='flagWave';flag.setAttribute('aria-hidden','true');flag.textContent=choices.find(c=>c[0]===select.value)[1];toggle.replaceChildren(flag);menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===select.value)));}
+choices.forEach(([value,flag,name])=>{const b=document.createElement('button');b.type='button';b.dataset.lang=value;b.textContent=flag+'  '+name;b.onclick=e=>{select.value=value;select.dispatchEvent(new Event('change'));closeMenu();if(e.detail===0)toggle.focus();else{b.blur();toggle.blur();}};menu.append(b);});
+slot.append(toggle,menu);syncMenu();
+toggle.onclick=e=>{menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden));if(e.detail!==0)toggle.blur();};
+function outsideLanguage(e){if(!slot.contains(e.target))closeMenu();}
+document.addEventListener('pointerdown',outsideLanguage,true);
+document.addEventListener('click',outsideLanguage,true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){closeMenu();toggle.focus();}});
+select.addEventListener('change',syncMenu);
+
+const keys = Object.keys(words)
+.sort((a,b)=>b.length-a.length);
+
+const originals = new WeakMap();
+
+function translate(text){
+if(lang === 'ne') return text;
+const pattern = new RegExp(
+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
+return text.replace(pattern,k=>(lang==="ja"?japanese[k]:words[k])||k);
+}
+
+document.querySelectorAll('#category option').forEach(o=>{
+o.value = o.textContent;
+});
+
+window.tr=translate;
+function applyLanguage(){
+document.documentElement.lang = lang;
+const status=$("backupFile").files[0]?.name || translate("फाइल छानिएको छैन"); if($("fileStatus").textContent!==status)$("fileStatus").textContent=status;
+
+const walker = document.createTreeWalker(
+document.body,NodeFilter.SHOW_TEXT);
+
+let node;
+while(node = walker.nextNode()){
+const p = node.parentElement;
+if(!p || p.closest('script,style,textarea,#languageSlot,#appLanguage,#profileNameDisplay,#greeting,#fileStatus,#history .entry p,#detailedReport tbody td:nth-child(4)')) continue;
+
+const previous = originals.get(node);
+const source = previous && node.nodeValue === previous.output
+? previous.source : node.nodeValue;
+
+const output = translate(source);
+originals.set(node,{source,output});
+
+if(node.nodeValue !== output)
+node.nodeValue = output;
+}
+
+document.querySelectorAll('[placeholder]').forEach(el=>{
+if(!el.dataset.originalPlaceholder)
+el.dataset.originalPlaceholder = el.placeholder;
+
+el.placeholder = translate(el.dataset.originalPlaceholder);
+});
+}
+
+select.onchange = ()=>{
+lang = select.value;
+localStorage.setItem('gharHisabLang',lang);
+render();
+applyLanguage();
+};
+
+const oldRender = render;
+render = function(){
+oldRender();
+applyLanguage();
+};
+
+const observer = new MutationObserver(applyLanguage);
+observer.observe(document.body,{
+childList:true,
+subtree:true,
+characterData:true
+});
+
+applyLanguage();
+})();
+</script>
+
+
+
+
+<script>
+(function(){
+let hidden=localStorage.getItem('gharHisabHidden')==='true';
+let profile={};try{profile={}}catch(e){}
+let pending='';
+const ids=['balance','previousBalance','monthlyBalance','income','expense'];
+function privacy(){
+ if(hidden) ids.forEach(id=>$(id).textContent='••••••');
+ $('privacy').innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'+(hidden?'<path d="M3 3l18 18"/>':'')+'</svg>';
+ $('privacy').setAttribute('aria-label',tr(hidden?'रकम देखाउनुहोस्':'रकम लुकाउनुहोस्'));
+}
+function greet(){
+ const zone=currency()==='JPY'?'Asia/Tokyo':'Asia/Kathmandu';
+ const now=new Date(); const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).format(now));
+ const locale=({ne:'ne-NP',en:'en-GB',ja:'ja-JP'})[$('appLanguage').value]||'ne-NP';
+ $('profileClock').textContent=new Intl.DateTimeFormat(locale,{timeZone:zone,calendar:'gregory',weekday:'short',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(now);
+ $('greeting').textContent=tr(h<12?'शुभ प्रभात':h<18?'शुभ अपराह्न':'शुभ सन्ध्या');
+ $('profileNameDisplay').textContent=(window.cloudProfile||profile).name||'';
+ $('avatar').style.display=(window.cloudProfile||profile).photo?'block':'none';
+ $('avatarDefault').style.display=(window.cloudProfile||profile).photo?'none':'inline';
+ if((window.cloudProfile||profile).photo)$('avatar').src=(window.cloudProfile||profile).photo;
+}
+$('privacy').onclick=()=>{hidden=!hidden;localStorage.setItem('gharHisabHidden',String(hidden));render();};
+$('profileOpen').onclick=()=>{$('profileName').value=(window.cloudProfile||profile).name||'';pending=(window.cloudProfile||profile).photo||'';$('profileEditor').classList.toggle('hidden');};
+$('profileCancel').onclick=()=>$('profileEditor').classList.add('hidden');
+$('photoChoose').onclick=()=>$('photoInput').click();
+$('photoInput').onchange=()=>{
+ const f=$('photoInput').files[0];if(!f)return;
+ const url=URL.createObjectURL(f),img=new Image();
+ img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const d=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-d)/2,(img.height-d)/2,d,d,0,0,256,256);pending=c.toDataURL('image/jpeg',0.8);URL.revokeObjectURL(url);};
+ img.onerror=()=>URL.revokeObjectURL(url);img.src=url;
+};
+$('profileSave').onclick=()=>{const next={name:$('profileName').value.trim(),photo:pending};try{window.cloudProfile=next;profile=next;greet();$('profileEditor').classList.add('hidden');}catch(e){alert(tr('सेभ भएन।'));}};
+$('chooseBackup').onclick=()=>$('backupFile').click();
+$('backupFile').onchange=()=>$('fileStatus').textContent=$('backupFile').files[0]?.name||tr('फाइल छानिएको छैन');
+const before=render;render=function(){before();privacy();greet();};
+$('month').addEventListener('change',render);
+$('appLanguage').addEventListener('change',()=>{privacy();greet();});
+render();setInterval(greet,1000);
+})();
+</script>
+
+<style>
+html,body{overscroll-behavior-y:contain}
+#calendarDialog{background:#1b2638;color:white;border:1px solid #475569;border-radius:18px;width:min(90vw,360px)}
+#month,#date,#calendarDialog select,#calendarDialog button{touch-action:manipulation;cursor:pointer;font-size:16px}
+#calendarDialog::backdrop{background:#0009}
+#pullStatus{position:fixed;top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);z-index:100;background:#164e63;color:white;padding:10px 18px;border-radius:20px;pointer-events:none}
+</style>
+<dialog id="calendarDialog">
+<h2>Calendar (AD)</h2>
+<label>Year</label><select id="calYear" aria-label="Year"></select>
+<label>Month</label><select id="calMonth"></select>
+<div id="calDayRow"><label>Day</label><select id="calDay"></select></div>
+<button id="calApply" type="button">OK</button>
+<button id="calToday" type="button" class="secondary">Today / Reset</button>
+<button id="calCancel" type="button" class="secondary">Cancel</button>
+</dialog>
+<div id="pullStatus" hidden role="status"></div>
+<script>
+(()=>{
+const dialog=$('calendarDialog'), year=$('calYear'), month=$('calMonth'), day=$('calDay');
+let target;
+const pad=n=>String(n).padStart(2,'0');
+for(let y=1900;y<=2100;y++)year.add(new Option(String(y),String(y)));
+for(let i=1;i<=12;i++)month.add(new Option(new Intl.DateTimeFormat('en-US',{month:'long',calendar:'gregory',timeZone:'UTC'}).format(new Date(Date.UTC(2027,i-1,1))),i));
+function days(){
+ const old=Number(day.value)||1,y=Number(year.value),m=Number(month.value);
+ const n=Number.isInteger(y)&&y>=1900&&y<=9999?new Date(y,m,0).getDate():31;
+ day.replaceChildren();for(let i=1;i<=n;i++)day.add(new Option(pad(i),i));
+ day.value=Math.min(old,n);
+}
+year.onchange=month.onchange=days;
+function open(id){
+ if(dialog.open)return; target=$(id);target.blur();const [y,m,d]=target.value.split('-').map(Number);
+ if(!Array.from(year.options).some(o=>Number(o.value)===y)&&Number.isInteger(y))year.add(new Option(String(y),String(y)));
+ year.value=y;month.value=m;days();day.value=d||1;
+ $('calDayRow').hidden=id==='month';dialog.showModal();
+}
+function commit(value){target.value=value;dialog.close();target.dispatchEvent(new Event('change',{bubbles:true}));}
+$('month').onclick=()=>open('month');$('date').onclick=()=>open('date');
+$('calApply').onclick=()=>{
+ if(!year.reportValidity()||!year.value)return;
+ commit(year.value+'-'+pad(month.value)+(target.id==='date'?'-'+pad(day.value):''));
+};
+$('calToday').onclick=()=>commit(target.id==='date'?localToday():localToday().slice(0,7));
+$('calCancel').onclick=()=>dialog.close();
+let start=null, distance=0, busy=false;
+const status=$('pullStatus');
+document.addEventListener('touchstart',e=>{
+ start=null;distance=0;
+ if(e.touches.length===1&&window.scrollY<=0&&!dialog.open&&!e.target.closest('input,select,button,textarea'))start={x:e.touches[0].clientX,y:e.touches[0].clientY};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+ if(dialog.open){start=null;return;} if(!start||busy||e.touches.length!==1)return;
+ const t=e.touches[0];distance=t.clientY-start.y;
+ if(Math.abs(t.clientX-start.x)>45||distance<0){start=null;status.hidden=true;return;}
+ if(distance>15){if(e.cancelable)e.preventDefault();status.hidden=false;status.textContent=distance>=85?'Release to refresh':'Pull to refresh';}
+},{passive:false});
+document.addEventListener('touchcancel',()=>{start=null;status.hidden=true;});
+document.addEventListener('touchend',async()=>{
+ if(!start)return;start=null;
+ if(distance<85){status.hidden=true;return;}
+ busy=true;status.hidden=false;status.textContent='Refreshing…';
+ try{
+ if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update().catch(()=>{});}
+ }finally{
+ const url = new URL(location.href);
+ url.searchParams.set('_refresh', Date.now());
+ location.replace(url.href);
+ }
+});
+})();
+</script>
+
+
+<script>
+(function(){
+const box=$('reportRows'), mode=$('mode');
+mode.style.display='none';
+const controls=document.createElement('div');
+controls.className='rControls';
+controls.innerHTML='<div class="rTabs">'+['daily','weekly','monthly','yearly'].map(x=>`<button type="button" data-rmode="${x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')+'</div><div class="grid"><input id="rDate" type="date" aria-label="Report date"><select id="rCurrency" aria-label="Report currency"><option value="JPY">🇯🇵 JPY</option><option value="NPR">🇳🇵 NPR</option></select></div>';
+box.before(controls);
+$('rDate').value=localToday();
+$('rCurrency').value=currency();
+mode.value='monthly';
+const fmt=n=>($('rCurrency').value==='JPY'?'¥':'रु ')+Number(n).toLocaleString('en-US');
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;}
+function label(ne,en,ja){return document.documentElement.lang==='ja'?ja:document.documentElement.lang==='en'?en:ne;}
+report=function(){
+const date=$('rDate').value||localToday(), m=mode.value;
+let start=date,end=date;
+if(m==='weekly'){[start,end]=weekRange(date).split(' – ');}
+if(m==='monthly'){start=date.slice(0,7)+'-01';end=date.slice(0,7)+'-31';}
+if(m==='yearly'){start=date.slice(0,4)+'-01-01';end=date.slice(0,4)+'-12-31';}
+const rows=records.filter(r=>r.currency===$('rCurrency').value&&r.date>=start&&r.date<=end).sort((a,b)=>b.date.localeCompare(a.date));
+const inc=total(rows,'income'), exp=total(rows,'expense');
+controls.querySelectorAll('[data-rmode]').forEach(b=>b.classList.toggle('active',b.dataset.rmode===m));
+box.replaceChildren();
+box.append(el('h2',m==='monthly'?date.slice(0,7):m==='yearly'?date.slice(0,4):start===end?start:start+' – '+end));
+box.append(el('small',$('rCurrency').value));
+const summary=el('div','','rSummary');
+const metrics=[[label('आम्दानी','Income','収入'),inc,'#4ade80'],[label('खर्च','Expense','支出'),exp,'#fb7185'],[label('बचत','Savings','貯蓄'),inc-exp,'#60a5fa']];
+metrics.forEach(([name,n,c])=>{const d=el('div',name);const v=el('strong',fmt(n));v.style.color=c;d.append(v);summary.append(d);});
+box.append(summary);
+box.append(el('h2',label('आम्दानी र खर्च','Income vs expense','収入と支出')));
+metrics.slice(0,2).forEach(([name,n,c])=>{box.append(el('small',name+' · '+fmt(n)));const bar=el('div','','rBar'),i=el('i','');i.style.width=(100*n/Math.max(inc,exp,1))+'%';i.style.background=c;bar.append(i);box.append(bar);});
+box.append(el('h2',label('खर्चको विवरण','Expense breakdown','支出内訳')));
+const cats=new Map();rows.filter(r=>r.type==='expense').forEach(r=>cats.set(r.category,(cats.get(r.category)||0)+Number(r.amount)));
+[...cats].sort((a,b)=>b[1]-a[1]).forEach(([name,n])=>{box.append(el('small',tr(name)+' · '+fmt(n)));const bar=el('div','','rBar'),i=el('i','');i.style.width=(100*n/Math.max(exp,1))+'%';i.style.background='#fb7185';bar.append(i);box.append(bar);});
+box.append(el('h2',label('हिसाबको विवरण','Transactions','取引明細')));
+rows.forEach(r=>{const line=el('div','','rLine'),left=el('span',r.date+' · '+tr(r.category)+(r.note?' · '+r.note:'')),right=el('span',(r.type==='income'?'+':'−')+fmt(r.amount),r.type==='income'?'green':'red');line.append(left,right);box.append(line);});
+if(!rows.length)box.append(el('p',label('हिसाब छैन','No transactions','取引なし')));
+const print=el('button',label('PDF सेभ गर्नुहोस्','Save PDF','PDF保存'));print.onclick=()=>window.print();box.append(print);
+};
+controls.querySelectorAll('[data-rmode]').forEach(b=>b.onclick=()=>{mode.value=b.dataset.rmode;report();});
+$('rDate').onchange=$('rCurrency').onchange=report;
+report();
+})();
+</script>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {getFirestore,doc,getDocFromServer,runTransaction} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+const app=initializeApp({apiKey:"AIzaSyC5MPFltu_XLfYqMrgTzgcVSQsrdlk3wd8",authDomain:"ghar-hisab-pro.firebaseapp.com",projectId:"ghar-hisab-pro",storageBucket:"ghar-hisab-pro.firebasestorage.app",messagingSenderId:"994590457483",appId:"1:994590457483:web:92c7225e26ae240155de8e"});
+const auth=getAuth(app),db=getFirestore(app);
+let ref=null,version=0,last='',busy=false,ready=false,epoch=0;
+const status=$('cloudStatus');
+const bar=document.createElement('div');bar.className='card';bar.innerHTML='<small id="cloudAccount"></small><p id="cloudSync"></p><button id="cloudSave">Sync now</button><button id="cloudImport" class="secondary">Import old local data</button><button id="cloudOut" class="secondary">Logout</button>';document.querySelector('main').prepend(bar);
+const sync=$('cloudSync');
+const snapshot=()=>JSON.stringify({records,settings,profile:window.cloudProfile||{}});
+window.cloudCanWrite=()=>ready&&!busy;
+function error(e){(ready?sync:status).textContent=e.message||String(e);}
+function action(id,fn){$(id).onclick=async()=>{try{await fn()}catch(e){error(e)}}}
+const email=()=>$('cloudEmail').value.trim(),password=()=>$('cloudPassword').value;
+action('cloudLogin',()=>signInWithEmailAndPassword(auth,email(),password()));
+action('cloudSignup',()=>createUserWithEmailAndPassword(auth,email(),password()));
+action('cloudGoogle',()=>signInWithPopup(auth,new GoogleAuthProvider()));
+action('cloudReset',async()=>{await sendPasswordResetEmail(auth,email());status.textContent='Password reset email requested.'});
+async function push(){
+ if(!ready||busy)return;
+ const payload=snapshot();if(payload===last)return;
+ if(new TextEncoder().encode(payload).length>850000){sync.textContent='Data too large. Download backup.';return;}
+ busy=true;const target=ref,v=version,e=epoch;
+ try{
+ await runTransaction(db,async tx=>{const d=await tx.get(target);if((d.data()?.version||0)!==v)throw Error('Cloud changed on another device. Download backup before reloading.');tx.set(target,{payload,version:v+1});});
+ if(e===epoch){version=v+1;last=payload;sync.textContent='Cloud saved ✓';}
+ }catch(err){error(err);throw err;}finally{busy=false;}
+}
+action('cloudSave',push);
+action('cloudOut',async()=>{if(busy)return;if(snapshot()!==last){await push();if(snapshot()!==last)throw Error('Unsaved data. Download backup first.');}await signOut(auth);});
+action('cloudImport',async()=>{
+ if(!ready||busy)return;
+ if(records.length||Object.keys(settings).length||version!==0)throw Error('Import only into a new empty account. Use backup restore if needed.');
+ const old=JSON.parse(localStorage.getItem(KEY)||'[]'),oldSettings=JSON.parse(localStorage.getItem(SETTINGS)||'{}');
+ if(!Array.isArray(old))throw Error('Invalid local data');
+ if(!confirm('Import '+old.length+' old transactions into this account?'))return;
+ records=old.map(r=>({...r,currency:r.currency||'JPY',category:r.category||(r.type==='income'?'तलब':'अन्य')}));settings=oldSettings;loadGoals();render();await push();
+});
+onAuthStateChanged(auth,async user=>{
+ const e=++epoch;ready=false;ref=null;document.body.classList.remove('cloudReady');$('cloudGate').hidden=false;
+ records=[];settings={};window.cloudProfile={};resetForm();loadGoals();render();
+ if(!user){status.textContent='Login to continue';return;}
+ status.textContent='Loading cloud data…';
+ try{
+ const target=doc(db,'users',user.uid,'data','account');const d=await getDocFromServer(target);if(e!==epoch)return;
+ const data=d.exists()?JSON.parse(d.data().payload):{records:[],settings:{},profile:{}};
+ if(!Array.isArray(data.records))throw Error('Invalid cloud data');
+ records=data.records;settings=data.settings||{};window.cloudProfile=data.profile||{};version=d.data()?.version||0;ref=target;last=snapshot();ready=true;
+ $('cloudAccount').textContent=user.email||user.uid;sync.textContent='Cloud loaded ✓';$('cloudGate').hidden=true;document.body.classList.add('cloudReady');loadGoals();show('home');
+ }catch(err){error(err);}
+});
+setInterval(()=>{if(ready&&!busy&&snapshot()!==last)push().catch(()=>{});},1500);
+window.addEventListener('beforeunload',e=>{if(ready&&snapshot()!==last){e.preventDefault();e.returnValue='';}});
+</script>
+</body>
+</html>
