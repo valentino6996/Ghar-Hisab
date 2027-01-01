@@ -62,27 +62,52 @@ main > .grid {
   }
 }
 
+
+.profileHeader{display:flex;align-items:center;gap:12px;padding:16px 0 18px;margin:0 0 8px;border-bottom:1px solid #334155}
+#profileOpen{background:#172c39;border:2px solid #5eead4;box-shadow:0 0 0 4px #163b40;margin:0;color:#ccfbf1}
+.profileIdentity{flex:1;min-width:0}
+.profileIdentity h2{margin:3px 0;font-size:20px;overflow-wrap:anywhere}
+#profileClock{display:block;font-size:11px;font-variant-numeric:tabular-nums}
+#languageSlot{align-self:flex-start;flex:none;position:relative;z-index:20}
+#appLanguage{display:none}
+#languageToggle{width:50px;height:30px;margin:0;padding:0 3px;background:transparent;border:0;box-shadow:none;color:white;font-size:23px;display:flex;align-items:center;justify-content:center;gap:6px;line-height:1;cursor:pointer}
+#languageToggle,#languageMenu button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#languageToggle:focus:not(:focus-visible),#languageMenu button:focus:not(:focus-visible){outline:none;box-shadow:none}
+#languageToggle:active{background:transparent;box-shadow:none;opacity:.75}
+#languageToggle .flagWave{display:inline-block;transform-origin:left center;animation:flagBreeze 1.8s ease-in-out infinite;will-change:transform}
+@keyframes flagBreeze{0%,100%{transform:perspective(65px) rotateY(-12deg) skewY(-5deg) scaleX(.96)}50%{transform:perspective(65px) rotateY(14deg) skewY(5deg) scaleX(1)}}
+@media(prefers-reduced-motion:reduce){#languageToggle .flagWave{animation:none}}
+#languageToggle:focus-visible,#languageMenu button:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px}
+#languageToggle::after{content:"";width:5px;height:5px;border-right:1.5px solid #2dd4bf;border-bottom:1.5px solid #2dd4bf;transform:rotate(45deg);margin-top:-3px}
+#languageToggle[aria-expanded=true]::after{transform:rotate(225deg);margin-top:3px}
+#languageMenu{position:absolute;right:0;top:38px;width:172px;background:#172033;border:1px solid #475569;border-radius:16px;padding:5px;box-shadow:0 12px 30px #0008}
+#languageMenu[hidden]{display:none}
+#languageMenu button{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;color:#f8fafc;margin:0;padding:11px 9px;font-size:15px;border-radius:10px}
+#languageMenu button[aria-pressed=true]{background:#164e63;color:#ccfbf1}
+#languageMenu button[aria-pressed=true]::after{content:'✓';margin-left:auto}
+#homeFilters.hidden{display:none}
+#homeFilters{margin:8px 0 14px}
+#privacy{display:grid;place-items:center;background:transparent;color:white}
 </style>
 </head>
 <body>
 <main>
-<h1>💎 Ghar Hisab Pro</h1>
-<small>SMART PERSONAL FINANCE</small>
-<div class="grid">
+
+
+<div id="home" class="page">
+<div class="profileHeader"><button id="profileOpen" aria-label="Profile" style="width:64px;height:64px;border-radius:50%;padding:0;overflow:hidden;flex:none"><img id="avatar" alt="" style="width:100%;height:100%;object-fit:cover;display:none"><span id="avatarDefault">👤</span></button><div class="profileIdentity"><small id="greeting"></small><h2 id="profileNameDisplay"></h2><small id="profileClock"></small></div><div id="languageSlot"></div></div>
+<div id="homeFilters" class="grid">
 <select id="currency">
 <option value="JPY">🇯🇵 जापानी येन</option>
 <option value="NPR">🇳🇵 नेपाली रुपैयाँ</option>
 </select>
-<input type="month" id="month">
+<input type="text" id="month" readonly aria-label="Gregorian month" inputmode="none">
 </div>
-
-<div id="home" class="page">
-<div class="card" style="display:flex;align-items:center;gap:14px"><button id="profileOpen" aria-label="Profile" style="width:64px;height:64px;border-radius:50%;padding:0;overflow:hidden;flex:none"><img id="avatar" alt="" style="width:100%;height:100%;object-fit:cover;display:none"><span id="avatarDefault">👤</span></button><div><small id="greeting"></small><h2 id="profileNameDisplay" style="margin:4px 0"></h2></div></div>
 <div id="profileEditor" class="card hidden"><h2>प्रोफाइल</h2><input id="profileName" placeholder="नाम" maxlength="80"><button id="photoChoose" class="secondary">फोटो छान्नुहोस्</button><input id="photoInput" type="file" accept="image/*" style="display:none"><button id="profileSave">सेभ गर्नुहोस्</button><button id="profileCancel" class="secondary">रद्द गर्नुहोस्</button></div>
 <div class="hero"><button id="privacy" type="button" style="float:right;width:48px;margin:0;padding:8px" aria-label="Hide balances"></button>
 <small>महिनाको बाँकी रकम</small>
 <div class="big" id="balance">0</div>
-<small id="period"></small>
+<small id="period" hidden></small>
 </div>
 <div class="grid">
 <div class="card green">आम्दानी<h2 id="income">0</h2></div>
@@ -105,7 +130,7 @@ main > .grid {
 <div class="card">
 <h2 id="formTitle">नयाँ हिसाब</h2>
 <form id="form">
-<input type="date" id="date" required>
+<input type="text" id="date" readonly aria-label="Gregorian date" inputmode="none">
 <select id="type">
 <option value="income">आम्दानी</option>
 <option value="expense">खर्च</option>
@@ -141,6 +166,7 @@ main > .grid {
 <h2>📈 रिपोर्ट</h2>
 <select id="mode">
 <option value="daily">दैनिक रिपोर्ट</option>
+<option value="weekly">साप्ताहिक रिपोर्ट</option>
 <option value="monthly">मासिक रिपोर्ट</option>
 <option value="yearly">वार्षिक रिपोर्ट</option>
 </select>
@@ -195,8 +221,9 @@ alert('पुरानो डाटा पढ्न सकिएन। डाट
 }
 
 const now=new Date();
-const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
-$('date').value=today;
+function localToday(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+const today=localToday();
+$('date').value=localToday();
 $('month').value=today.slice(0,7);
 
 function currency(){return $('currency').value}
@@ -216,6 +243,7 @@ function total(rows,type){
 return rows.filter(r=>r.type===type).reduce((s,r)=>s+Number(r.amount),0);
 }
 function show(id){
+ $('homeFilters').classList.toggle('hidden',id!=='home');
 document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!==id));
 document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
 render();
@@ -322,7 +350,7 @@ if(!rows.length)$('history').textContent='कुनै हिसाब छैन
 function resetForm(){
 editing=null;
 $('form').reset();
-$('date').value=today;
+$('date').value=localToday();
 $('formTitle').textContent='नयाँ हिसाब';
 }
 
@@ -533,7 +561,10 @@ render();
     $('balance').textContent =
       money(net(all));
 
-    const rows = current.map(r => `
+    const mode = $('mode').value;
+    const titles = {daily:'विस्तृत दैनिक रिपोर्ट',weekly:'विस्तृत साप्ताहिक रिपोर्ट',monthly:'विस्तृत मासिक रिपोर्ट',yearly:'विस्तृत वार्षिक रिपोर्ट'};
+    const detail = all.filter(r => mode === 'daily' ? r.date.startsWith(month) : mode === 'weekly' ? (()=>{const [a,b]=weekRange(r.date).split(' – ');return a.slice(0,7)<=month && b.slice(0,7)>=month;})() : mode === 'monthly' ? r.date.startsWith(month.slice(0,4)) : true).sort((a,b)=>a.date.localeCompare(b.date));
+    const rows = detail.map(r => `
       <tr>
         <td>${safe(r.date)}</td>
         <td>${r.type === 'income' ?
@@ -545,11 +576,11 @@ render();
     `).join('');
 
     reportBox.innerHTML = `
-      <h2>विस्तृत मासिक रिपोर्ट</h2>
-      <p>महिना: ${safe(month)}</p>
-      <p>आम्दानी: ${money(total(current,'income'))}</p>
-      <p>खर्च: ${money(total(current,'expense'))}</p>
-      <p>बाँकी: ${money(net(current))}</p>
+      <h2>${titles[mode]}</h2>
+      <p>${safe(mode === 'yearly' ? '' : mode === 'monthly' ? month.slice(0,4) : month)}</p>
+      <p>आम्दानी: ${money(total(detail,'income'))}</p>
+      <p>खर्च: ${money(total(detail,'expense'))}</p>
+      <p>बाँकी: ${money(net(detail))}</p>
 
       <div style="overflow-x:auto">
       <table style="width:100%;border-collapse:collapse;font-size:12px">
@@ -633,6 +664,13 @@ render();
 })();
 </script>
 <script>
+function weekRange(date){
+  const d=new Date(date+'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));
+  const start=d.toISOString().slice(0,10);
+  d.setUTCDate(d.getUTCDate()+6);
+  return start+' – '+d.toISOString().slice(0,10);
+}
 report = function(){
   const mode = $('mode').value;
   const month = $('month').value;
@@ -640,13 +678,15 @@ report = function(){
 
   records.filter(r =>
     r.currency === currency() &&
-    (mode === 'daily'
+    (mode === 'weekly'
+      ? (()=>{const [a,b]=weekRange(r.date).split(' – ');return a.slice(0,7)<=month && b.slice(0,7)>=month;})()
+      : mode === 'daily'
       ? r.date.startsWith(month)
       : mode === 'monthly'
       ? r.date.startsWith(month.slice(0,4))
       : true)
   ).forEach(r => {
-    const k = r.date.slice(0,
+    const k = mode === 'weekly' ? weekRange(r.date) : r.date.slice(0,
       mode === 'daily' ? 10 :
       mode === 'monthly' ? 7 : 4);
     (groups[k] ??= []).push(r);
@@ -681,25 +721,40 @@ report = function(){
     </div>`;
 };
 
-$('mode').onchange = report;
+$('mode').onchange = () => render();
 report();
 </script>
   
 <script>
 (function(){
-const words = {"अहिलेसम्मको कुल बाँकी रकम": "Total Balance", "अघिल्ला महिनाको जम्मा बचत": "Previous Month Savings", "यो महिनाको बाँकी रकम": "Monthly Balance", "महिनाको बाँकी रकम": "Monthly Balance", "जापानी येन": "Japanese Yen", "नेपाली रुपैयाँ": "Nepalese Rupee", "आम्दानी": "Income", "खर्च": "Expense", "मासिक बजेट": "Monthly Budget", "खर्चको ग्राफ": "Expense Chart", "नयाँ हिसाब": "New Transaction", "हिसाब सच्याउनुहोस्": "Edit Transaction", "तलब": "Salary", "खाना": "Food", "कोठाभाडा": "Rent", "बिजुली / पानी": "Utilities", "यातायात": "Transport", "किनमेल": "Shopping", "स्वास्थ्य": "Health", "मनोरञ्जन": "Entertainment", "परिवार": "Family", "ऋण": "Loan", "अन्य": "Other", "विवरण": "Description", "रकम": "Amount", "सेभ गर्नुहोस्": "Save", "रद्द गर्नुहोस्": "Cancel", "हिसाबको इतिहास": "Transaction History", "हिसाब खोज्नुहोस्": "Search Transactions", "दैनिक रिपोर्ट": "Daily Report", "मासिक रिपोर्ट": "Monthly Report", "वार्षिक रिपोर्ट": "Yearly Report", "विस्तृत मासिक रिपोर्ट": "Detailed Monthly Report", "बचत र बजेट": "Savings and Budget", "मासिक खर्चको बजेट": "Monthly Expense Budget", "बचतको लक्ष्य": "Savings Goal", "लक्ष्य सेभ गर्नुहोस्": "Save Goals", "डाटा ब्याकअप": "Data Backup", "ब्याकअप डाउनलोड": "Download Backup", "ब्याकअप कपी": "Copy Backup", "ब्याकअप कोड": "Backup Code", "ब्याकअप पुनःस्थापना": "Restore Backup", "ब्राउजरको डाटा मेटाउनुअघि ब्याकअप राख्नुहोस्।": "Back up before clearing browser data.", "बजेट तोकिएको छैन": "No budget set", "लक्ष्य तोकिएको छैन": "No goal set", "सच्याउने": "Edit", "मेटाउने": "Delete", "कुनै हिसाब छैन।": "No transactions", "रिपोर्ट उपलब्ध छैन।": "No reports available", "हिसाब छैन": "No transactions", "PDF सेभ गर्नुहोस्": "Save PDF", "महिना": "Month", "मिति": "Date", "प्रकार": "Type", "शीर्षक": "Category", "बाँकी": "Balance", "हिसाब": "Transactions", "रिपोर्ट": "Reports", "लक्ष्य": "Goals", "ब्याकअप फाइल छान्नुहोस्": "Choose Backup File", "फाइल छानिएको छैन": "No file selected", "ब्याकअप पुनःस्थापना भयो।": "Backup restored.", "ब्याकअप फाइल मिलेन वा सेभ भएन।": "Invalid backup or save failed.", "अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?": "Replace current records with backup?", "प्रोफाइल": "Profile", "नाम": "Name", "फोटो छान्नुहोस्": "Choose photo", "शुभ प्रभात": "Good morning", "शुभ अपराह्न": "Good afternoon", "शुभ सन्ध्या": "Good evening", "रकम लुकाउनुहोस्": "Hide balances", "रकम देखाउनुहोस्": "Show balances", "Home": "Home", "यो हिसाब मेटाउने हो?": "Delete this transaction?", "लक्ष्य सेभ भयो।": "Goals saved.", "सेभ भएन।": "Save failed.", "डाटा सेभ भएन।": "Data could not be saved."};
-const japanese = {"अहिलेसम्मको कुल बाँकी रकम": "総残高", "अघिल्ला महिनाको जम्मा बचत": "前月の貯蓄", "यो महिनाको बाँकी रकम": "月間残高", "महिनाको बाँकी रकम": "月間残高", "जापानी येन": "日本円", "नेपाली रुपैयाँ": "ネパールルピー", "आम्दानी": "収入", "खर्च": "支出", "मासिक बजेट": "月間予算", "खर्चको ग्राफ": "支出グラフ", "नयाँ हिसाब": "新規取引", "हिसाब सच्याउनुहोस्": "取引を編集", "तलब": "給与", "खाना": "食費", "कोठाभाडा": "家賃", "बिजुली / पानी": "光熱費", "यातायात": "交通費", "किनमेल": "買い物", "स्वास्थ्य": "医療", "मनोरञ्जन": "娯楽", "परिवार": "家族", "ऋण": "借入", "अन्य": "その他", "विवरण": "詳細", "रकम": "金額", "सेभ गर्नुहोस्": "保存", "रद्द गर्नुहोस्": "キャンセル", "हिसाबको इतिहास": "取引履歴", "हिसाब खोज्नुहोस्": "取引を検索", "दैनिक रिपोर्ट": "日次レポート", "मासिक रिपोर्ट": "月次レポート", "वार्षिक रिपोर्ट": "年次レポート", "विस्तृत मासिक रिपोर्ट": "詳細月次レポート", "बचत र बजेट": "貯蓄と予算", "मासिक खर्चको बजेट": "月間支出予算", "बचतको लक्ष्य": "貯蓄目標", "लक्ष्य सेभ गर्नुहोस्": "目標を保存", "डाटा ब्याकअप": "データバックアップ", "ब्याकअप डाउनलोड": "バックアップをダウンロード", "ब्याकअप कपी": "バックアップをコピー", "ब्याकअप कोड": "バックアップコード", "ब्याकअप पुनःस्थापना": "バックアップを復元", "ब्राउजरको डाटा मेटाउनुअघि ब्याकअप राख्नुहोस्।": "ブラウザのデータを消去する前にバックアップしてください。", "बजेट तोकिएको छैन": "予算未設定", "लक्ष्य तोकिएको छैन": "目標未設定", "सच्याउने": "編集", "मेटाउने": "削除", "कुनै हिसाब छैन।": "取引がありません", "रिपोर्ट उपलब्ध छैन।": "レポートがありません", "हिसाब छैन": "取引なし", "PDF सेभ गर्नुहोस्": "PDFを保存", "महिना": "月", "मिति": "日付", "प्रकार": "種類", "शीर्षक": "分類", "बाँकी": "残高", "हिसाब": "取引", "रिपोर्ट": "レポート", "लक्ष्य": "目標", "ब्याकअप फाइल छान्नुहोस्": "バックアップファイルを選択", "फाइल छानिएको छैन": "ファイル未選択", "ब्याकअप पुनःस्थापना भयो।": "復元しました。", "ब्याकअप फाइल मिलेन वा सेभ भएन।": "バックアップが無効か保存に失敗しました。", "अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?": "現在のデータをバックアップで置き換えますか？", "प्रोफाइल": "プロフィール", "नाम": "名前", "फोटो छान्नुहोस्": "写真を選択", "शुभ प्रभात": "おはようございます", "शुभ अपराह्न": "こんにちは", "शुभ सन्ध्या": "こんばんは", "रकम लुकाउनुहोस्": "残高を非表示", "रकम देखाउनुहोस्": "残高を表示", "Home": "ホーム", "यो हिसाब मेटाउने हो?": "この取引を削除しますか？", "लक्ष्य सेभ भयो।": "目標を保存しました。", "सेभ भएन।": "保存に失敗しました。", "डाटा सेभ भएन।": "データを保存できませんでした。"};
+const words = {"अहिलेसम्मको कुल बाँकी रकम": "Total Balance", "अघिल्ला महिनाको जम्मा बचत": "Previous Month Savings", "यो महिनाको बाँकी रकम": "Monthly Balance", "महिनाको बाँकी रकम": "Monthly Balance", "जापानी येन": "Japanese Yen", "नेपाली रुपैयाँ": "Nepalese Rupee", "आम्दानी": "Income", "खर्च": "Expense", "मासिक बजेट": "Monthly Budget", "खर्चको ग्राफ": "Expense Chart", "नयाँ हिसाब": "New Transaction", "हिसाब सच्याउनुहोस्": "Edit Transaction", "तलब": "Salary", "खाना": "Food", "कोठाभाडा": "Rent", "बिजुली / पानी": "Utilities", "यातायात": "Transport", "किनमेल": "Shopping", "स्वास्थ्य": "Health", "मनोरञ्जन": "Entertainment", "परिवार": "Family", "ऋण": "Loan", "अन्य": "Other", "विवरण": "Description", "रकम": "Amount", "सेभ गर्नुहोस्": "Save", "रद्द गर्नुहोस्": "Cancel", "हिसाबको इतिहास": "Transaction History", "हिसाब खोज्नुहोस्": "Search Transactions", "साप्ताहिक रिपोर्ट": "Weekly Report", "दैनिक रिपोर्ट": "Daily Report", "मासिक रिपोर्ट": "Monthly Report", "वार्षिक रिपोर्ट": "Yearly Report", "विस्तृत दैनिक रिपोर्ट": "Detailed Daily Report", "विस्तृत साप्ताहिक रिपोर्ट": "Detailed Weekly Report", "विस्तृत वार्षिक रिपोर्ट": "Detailed Yearly Report", "विस्तृत मासिक रिपोर्ट": "Detailed Monthly Report", "बचत र बजेट": "Savings and Budget", "मासिक खर्चको बजेट": "Monthly Expense Budget", "बचतको लक्ष्य": "Savings Goal", "लक्ष्य सेभ गर्नुहोस्": "Save Goals", "डाटा ब्याकअप": "Data Backup", "ब्याकअप डाउनलोड": "Download Backup", "ब्याकअप कपी": "Copy Backup", "ब्याकअप कोड": "Backup Code", "ब्याकअप पुनःस्थापना": "Restore Backup", "ब्राउजरको डाटा मेटाउनुअघि ब्याकअप राख्नुहोस्।": "Back up before clearing browser data.", "बजेट तोकिएको छैन": "No budget set", "लक्ष्य तोकिएको छैन": "No goal set", "सच्याउने": "Edit", "मेटाउने": "Delete", "कुनै हिसाब छैन।": "No transactions", "रिपोर्ट उपलब्ध छैन।": "No reports available", "हिसाब छैन": "No transactions", "PDF सेभ गर्नुहोस्": "Save PDF", "महिना": "Month", "मिति": "Date", "प्रकार": "Type", "शीर्षक": "Category", "बाँकी": "Balance", "हिसाब": "Transactions", "रिपोर्ट": "Reports", "लक्ष्य": "Goals", "ब्याकअप फाइल छान्नुहोस्": "Choose Backup File", "फाइल छानिएको छैन": "No file selected", "ब्याकअप पुनःस्थापना भयो।": "Backup restored.", "ब्याकअप फाइल मिलेन वा सेभ भएन।": "Invalid backup or save failed.", "अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?": "Replace current records with backup?", "प्रोफाइल": "Profile", "नाम": "Name", "फोटो छान्नुहोस्": "Choose photo", "शुभ प्रभात": "Good morning", "शुभ अपराह्न": "Good afternoon", "शुभ सन्ध्या": "Good evening", "रकम लुकाउनुहोस्": "Hide balances", "रकम देखाउनुहोस्": "Show balances", "Home": "Home", "यो हिसाब मेटाउने हो?": "Delete this transaction?", "लक्ष्य सेभ भयो।": "Goals saved.", "सेभ भएन।": "Save failed.", "डाटा सेभ भएन।": "Data could not be saved."};
+const japanese = {"अहिलेसम्मको कुल बाँकी रकम": "総残高", "अघिल्ला महिनाको जम्मा बचत": "前月の貯蓄", "यो महिनाको बाँकी रकम": "月間残高", "महिनाको बाँकी रकम": "月間残高", "जापानी येन": "日本円", "नेपाली रुपैयाँ": "ネパールルピー", "आम्दानी": "収入", "खर्च": "支出", "मासिक बजेट": "月間予算", "खर्चको ग्राफ": "支出グラフ", "नयाँ हिसाब": "新規取引", "हिसाब सच्याउनुहोस्": "取引を編集", "तलब": "給与", "खाना": "食費", "कोठाभाडा": "家賃", "बिजुली / पानी": "光熱費", "यातायात": "交通費", "किनमेल": "買い物", "स्वास्थ्य": "医療", "मनोरञ्जन": "娯楽", "परिवार": "家族", "ऋण": "借入", "अन्य": "その他", "विवरण": "詳細", "रकम": "金額", "सेभ गर्नुहोस्": "保存", "रद्द गर्नुहोस्": "キャンセル", "हिसाबको इतिहास": "取引履歴", "हिसाब खोज्नुहोस्": "取引を検索", "साप्ताहिक रिपोर्ट": "週次レポート", "दैनिक रिपोर्ट": "日次レポート", "मासिक रिपोर्ट": "月次レポート", "वार्षिक रिपोर्ट": "年次レポート", "विस्तृत दैनिक रिपोर्ट": "詳細日次レポート", "विस्तृत साप्ताहिक रिपोर्ट": "詳細週次レポート", "विस्तृत वार्षिक रिपोर्ट": "詳細年次レポート", "विस्तृत मासिक रिपोर्ट": "詳細月次レポート", "बचत र बजेट": "貯蓄と予算", "मासिक खर्चको बजेट": "月間支出予算", "बचतको लक्ष्य": "貯蓄目標", "लक्ष्य सेभ गर्नुहोस्": "目標を保存", "डाटा ब्याकअप": "データバックアップ", "ब्याकअप डाउनलोड": "バックアップをダウンロード", "ब्याकअप कपी": "バックアップをコピー", "ब्याकअप कोड": "バックアップコード", "ब्याकअप पुनःस्थापना": "バックアップを復元", "ब्राउजरको डाटा मेटाउनुअघि ब्याकअप राख्नुहोस्।": "ブラウザのデータを消去する前にバックアップしてください。", "बजेट तोकिएको छैन": "予算未設定", "लक्ष्य तोकिएको छैन": "目標未設定", "सच्याउने": "編集", "मेटाउने": "削除", "कुनै हिसाब छैन।": "取引がありません", "रिपोर्ट उपलब्ध छैन।": "レポートがありません", "हिसाब छैन": "取引なし", "PDF सेभ गर्नुहोस्": "PDFを保存", "महिना": "月", "मिति": "日付", "प्रकार": "種類", "शीर्षक": "分類", "बाँकी": "残高", "हिसाब": "取引", "रिपोर्ट": "レポート", "लक्ष्य": "目標", "ब्याकअप फाइल छान्नुहोस्": "バックアップファイルを選択", "फाइल छानिएको छैन": "ファイル未選択", "ब्याकअप पुनःस्थापना भयो।": "復元しました。", "ब्याकअप फाइल मिलेन वा सेभ भएन।": "バックアップが無効か保存に失敗しました。", "अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?": "現在のデータをバックアップで置き換えますか？", "प्रोफाइल": "プロフィール", "नाम": "名前", "फोटो छान्नुहोस्": "写真を選択", "शुभ प्रभात": "おはようございます", "शुभ अपराह्न": "こんにちは", "शुभ सन्ध्या": "こんばんは", "रकम लुकाउनुहोस्": "残高を非表示", "रकम देखाउनुहोस्": "残高を表示", "Home": "ホーム", "यो हिसाब मेटाउने हो?": "この取引を削除しますか？", "लक्ष्य सेभ भयो।": "目標を保存しました。", "सेभ भएन।": "保存に失敗しました。", "डाटा सेभ भएन।": "データを保存できませんでした。"};
 
 let lang = localStorage.getItem('gharHisabLang') || 'ne';
 
 const select = document.createElement('select');
-select.id = 'appLanguage';
+select.id = 'appLanguage'; select.setAttribute('aria-label','Language');
 select.innerHTML = `
-<option value="ne">🇳🇵 नेपाली</option>
-<option value="en">🇬🇧 English</option><option value="ja">🇯🇵 日本語</option>
+<option value="ne">🇳🇵</option>
+<option value="en">🇬🇧</option><option value="ja">🇯🇵</option>
 `;
-document.querySelector('main h1').after(select);
+$('languageSlot').append(select);
 select.value = lang;
+if(!select.value){lang='ne';select.value=lang;}
+const slot=$('languageSlot');
+const choices=[['ne','🇳🇵','नेपाली'],['en','🇬🇧','English'],['ja','🇯🇵','日本語']];
+const toggle=document.createElement('button');toggle.type='button';toggle.id='languageToggle';toggle.setAttribute('aria-label','Choose language');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','languageMenu');
+const menu=document.createElement('div');menu.id='languageMenu';menu.hidden=true;
+function closeMenu(){menu.hidden=true;toggle.setAttribute('aria-expanded','false');if(slot.contains(document.activeElement))document.activeElement.blur();}
+function syncMenu(){const flag=document.createElement('span');flag.className='flagWave';flag.setAttribute('aria-hidden','true');flag.textContent=choices.find(c=>c[0]===select.value)[1];toggle.replaceChildren(flag);menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===select.value)));}
+choices.forEach(([value,flag,name])=>{const b=document.createElement('button');b.type='button';b.dataset.lang=value;b.textContent=flag+'  '+name;b.onclick=e=>{select.value=value;select.dispatchEvent(new Event('change'));closeMenu();if(e.detail===0)toggle.focus();else{b.blur();toggle.blur();}};menu.append(b);});
+slot.append(toggle,menu);syncMenu();
+toggle.onclick=e=>{menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden));if(e.detail!==0)toggle.blur();};
+function outsideLanguage(e){if(!slot.contains(e.target))closeMenu();}
+document.addEventListener('pointerdown',outsideLanguage,true);
+document.addEventListener('click',outsideLanguage,true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){closeMenu();toggle.focus();}});
+select.addEventListener('change',syncMenu);
 
 const keys = Object.keys(words)
 .sort((a,b)=>b.length-a.length);
@@ -728,7 +783,7 @@ document.body,NodeFilter.SHOW_TEXT);
 let node;
 while(node = walker.nextNode()){
 const p = node.parentElement;
-if(!p || p.closest('script,style,textarea,#appLanguage,#profileNameDisplay,#greeting,#fileStatus,#history .entry p,#detailedReport tbody td:nth-child(4)')) continue;
+if(!p || p.closest('script,style,textarea,#languageSlot,#appLanguage,#profileNameDisplay,#greeting,#fileStatus,#history .entry p,#detailedReport tbody td:nth-child(4)')) continue;
 
 const previous = originals.get(node);
 const source = previous && node.nodeValue === previous.output
@@ -791,11 +846,14 @@ let pending='';
 const ids=['balance','previousBalance','monthlyBalance','income','expense'];
 function privacy(){
  if(hidden) ids.forEach(id=>$(id).textContent='••••••');
- $('privacy').textContent=hidden?'🙈':'👁';
+ $('privacy').innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'+(hidden?'<path d="M3 3l18 18"/>':'')+'</svg>';
  $('privacy').setAttribute('aria-label',tr(hidden?'रकम देखाउनुहोस्':'रकम लुकाउनुहोस्'));
 }
 function greet(){
- const h=new Date().getHours();
+ const zone=currency()==='JPY'?'Asia/Tokyo':'Asia/Kathmandu';
+ const now=new Date(); const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).format(now));
+ const locale=({ne:'ne-NP',en:'en-GB',ja:'ja-JP'})[$('appLanguage').value]||'ne-NP';
+ $('profileClock').textContent=new Intl.DateTimeFormat(locale,{timeZone:zone,calendar:'gregory',weekday:'short',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(now);
  $('greeting').textContent=tr(h<12?'शुभ प्रभात':h<18?'शुभ अपराह्न':'शुभ सन्ध्या');
  $('profileNameDisplay').textContent=profile.name||'';
  $('avatar').style.display=profile.photo?'block':'none';
@@ -818,8 +876,82 @@ $('backupFile').onchange=()=>$('fileStatus').textContent=$('backupFile').files[0
 const before=render;render=function(){before();privacy();greet();};
 $('month').addEventListener('change',render);
 $('appLanguage').addEventListener('change',()=>{privacy();greet();});
-render();setInterval(greet,60000);
+render();setInterval(greet,1000);
 })();
 </script>
+
+<style>
+html,body{overscroll-behavior-y:contain}
+#calendarDialog{background:#1b2638;color:white;border:1px solid #475569;border-radius:18px;width:min(90vw,360px)}
+#month,#date,#calendarDialog select,#calendarDialog button{touch-action:manipulation;cursor:pointer;font-size:16px}
+#calendarDialog::backdrop{background:#0009}
+#pullStatus{position:fixed;top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);z-index:100;background:#164e63;color:white;padding:10px 18px;border-radius:20px;pointer-events:none}
+</style>
+<dialog id="calendarDialog">
+<h2>Calendar (AD)</h2>
+<label>Year</label><select id="calYear" aria-label="Year"></select>
+<label>Month</label><select id="calMonth"></select>
+<div id="calDayRow"><label>Day</label><select id="calDay"></select></div>
+<button id="calApply" type="button">OK</button>
+<button id="calToday" type="button" class="secondary">Today / Reset</button>
+<button id="calCancel" type="button" class="secondary">Cancel</button>
+</dialog>
+<div id="pullStatus" hidden role="status"></div>
+<script>
+(()=>{
+const dialog=$('calendarDialog'), year=$('calYear'), month=$('calMonth'), day=$('calDay');
+let target;
+const pad=n=>String(n).padStart(2,'0');
+for(let y=1900;y<=2100;y++)year.add(new Option(String(y),String(y)));
+for(let i=1;i<=12;i++)month.add(new Option(new Intl.DateTimeFormat('en-US',{month:'long',calendar:'gregory',timeZone:'UTC'}).format(new Date(Date.UTC(2027,i-1,1))),i));
+function days(){
+ const old=Number(day.value)||1,y=Number(year.value),m=Number(month.value);
+ const n=Number.isInteger(y)&&y>=1900&&y<=9999?new Date(y,m,0).getDate():31;
+ day.replaceChildren();for(let i=1;i<=n;i++)day.add(new Option(pad(i),i));
+ day.value=Math.min(old,n);
+}
+year.onchange=month.onchange=days;
+function open(id){
+ if(dialog.open)return; target=$(id);target.blur();const [y,m,d]=target.value.split('-').map(Number);
+ if(!Array.from(year.options).some(o=>Number(o.value)===y)&&Number.isInteger(y))year.add(new Option(String(y),String(y)));
+ year.value=y;month.value=m;days();day.value=d||1;
+ $('calDayRow').hidden=id==='month';dialog.showModal();
+}
+function commit(value){target.value=value;dialog.close();target.dispatchEvent(new Event('change',{bubbles:true}));}
+$('month').onclick=()=>open('month');$('date').onclick=()=>open('date');
+$('calApply').onclick=()=>{
+ if(!year.reportValidity()||!year.value)return;
+ commit(year.value+'-'+pad(month.value)+(target.id==='date'?'-'+pad(day.value):''));
+};
+$('calToday').onclick=()=>commit(target.id==='date'?localToday():localToday().slice(0,7));
+$('calCancel').onclick=()=>dialog.close();
+let start=null, distance=0, busy=false;
+const status=$('pullStatus');
+document.addEventListener('touchstart',e=>{
+ start=null;distance=0;
+ if(e.touches.length===1&&window.scrollY<=0&&!dialog.open&&!e.target.closest('input,select,button,textarea'))start={x:e.touches[0].clientX,y:e.touches[0].clientY};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+ if(dialog.open){start=null;return;} if(!start||busy||e.touches.length!==1)return;
+ const t=e.touches[0];distance=t.clientY-start.y;
+ if(Math.abs(t.clientX-start.x)>45||distance<0){start=null;status.hidden=true;return;}
+ if(distance>15){if(e.cancelable)e.preventDefault();status.hidden=false;status.textContent=distance>=85?'Release to refresh':'Pull to refresh';}
+},{passive:false});
+document.addEventListener('touchcancel',()=>{start=null;status.hidden=true;});
+document.addEventListener('touchend',async()=>{
+ if(!start)return;start=null;
+ if(distance<85){status.hidden=true;return;}
+ busy=true;status.hidden=false;status.textContent='Refreshing…';
+ try{
+ if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update().catch(()=>{});}
+ }finally{
+ const url = new URL(location.href);
+ url.searchParams.set('_refresh', Date.now());
+ location.replace(url.href);
+ }
+});
+})();
+</script>
+
 </body>
 </html>
