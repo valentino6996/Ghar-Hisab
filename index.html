@@ -62,22 +62,29 @@ main > .grid {
   }
 }
 
+#languageBar{display:flex;justify-content:flex-end}
+#appLanguage{width:auto;max-width:150px;font-size:14px;padding:7px 10px;margin:0}
+#profileTop{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;background:transparent;margin:0 0 12px;padding:8px}
+#profileOpen{width:86px!important;height:86px!important}
+#liveClock{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:8px}
+#privacy{background:transparent;color:white;display:flex;align-items:center;justify-content:center}
+#homeControls .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 </style>
 </head>
 <body>
 <main>
-<h1>💎 Ghar Hisab Pro</h1>
-<small>SMART PERSONAL FINANCE</small>
+<div id="languageBar"></div>
+<div id="homeControls"><small>SMART PERSONAL FINANCE</small>
 <div class="grid">
 <select id="currency">
 <option value="JPY">🇯🇵 जापानी येन</option>
 <option value="NPR">🇳🇵 नेपाली रुपैयाँ</option>
 </select>
 <input type="month" id="month">
-</div>
+</div></div>
 
 <div id="home" class="page">
-<div class="card" style="display:flex;align-items:center;gap:14px"><button id="profileOpen" aria-label="Profile" style="width:64px;height:64px;border-radius:50%;padding:0;overflow:hidden;flex:none"><img id="avatar" alt="" style="width:100%;height:100%;object-fit:cover;display:none"><span id="avatarDefault">👤</span></button><div><small id="greeting"></small><h2 id="profileNameDisplay" style="margin:4px 0"></h2></div></div>
+<div id="profileTop" class="card"><button id="profileOpen" aria-label="Profile" style="width:64px;height:64px;border-radius:50%;padding:0;overflow:hidden;flex:none"><img id="avatar" alt="" style="width:100%;height:100%;object-fit:cover;display:none"><span id="avatarDefault">👤</span></button><div><h2 id="profileNameDisplay" style="margin:4px 0"></h2><small id="greeting"></small><div id="liveClock"></div><small id="liveDate"></small></div></div>
 <div id="profileEditor" class="card hidden"><h2>प्रोफाइल</h2><input id="profileName" placeholder="नाम" maxlength="80"><button id="photoChoose" class="secondary">फोटो छान्नुहोस्</button><input id="photoInput" type="file" accept="image/*" style="display:none"><button id="profileSave">सेभ गर्नुहोस्</button><button id="profileCancel" class="secondary">रद्द गर्नुहोस्</button></div>
 <div class="hero"><button id="privacy" type="button" style="float:right;width:48px;margin:0;padding:8px" aria-label="Hide balances"></button>
 <small>महिनाको बाँकी रकम</small>
@@ -216,6 +223,7 @@ function total(rows,type){
 return rows.filter(r=>r.type===type).reduce((s,r)=>s+Number(r.amount),0);
 }
 function show(id){
+ $('homeControls').classList.toggle('hidden',id!=='home');
 document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!==id));
 document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
 render();
@@ -698,7 +706,7 @@ select.innerHTML = `
 <option value="ne">🇳🇵 नेपाली</option>
 <option value="en">🇬🇧 English</option><option value="ja">🇯🇵 日本語</option>
 `;
-document.querySelector('main h1').after(select);
+$('languageBar').append(select);
 select.value = lang;
 
 const keys = Object.keys(words)
@@ -728,7 +736,7 @@ document.body,NodeFilter.SHOW_TEXT);
 let node;
 while(node = walker.nextNode()){
 const p = node.parentElement;
-if(!p || p.closest('script,style,textarea,#appLanguage,#profileNameDisplay,#greeting,#fileStatus,#history .entry p,#detailedReport tbody td:nth-child(4)')) continue;
+if(!p || p.closest('script,style,textarea,#appLanguage,#profileNameDisplay,#greeting,#liveClock,#liveDate,#fileStatus,#history .entry p,#detailedReport tbody td:nth-child(4)')) continue;
 
 const previous = originals.get(node);
 const source = previous && node.nodeValue === previous.output
@@ -791,12 +799,16 @@ let pending='';
 const ids=['balance','previousBalance','monthlyBalance','income','expense'];
 function privacy(){
  if(hidden) ids.forEach(id=>$(id).textContent='••••••');
- $('privacy').textContent=hidden?'🙈':'👁';
+ $('privacy').innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'+(hidden?'<path d="M3 3l18 18"/>':'')+'</svg>';
  $('privacy').setAttribute('aria-label',tr(hidden?'रकम देखाउनुहोस्':'रकम लुकाउनुहोस्'));
 }
 function greet(){
- const h=new Date().getHours();
- $('greeting').textContent=tr(h<12?'शुभ प्रभात':h<18?'शुभ अपराह्न':'शुभ सन्ध्या');
+ const now=new Date(), timeZone=currency()==='JPY'?'Asia/Tokyo':'Asia/Kathmandu';
+ const lang=$('appLanguage').value, locale={ne:'ne-NP',en:'en-GB',ja:'ja-JP'}[lang]||'en-GB';
+ const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',hourCycle:'h23'}).format(now));
+ $('greeting').textContent=tr(h<12?'शुभ प्रभात':h<18?'शुभ अपराह्न':'शुभ सन्ध्या')+(profile.name?', '+profile.name+'!':'');
+ $('liveClock').textContent=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(now);
+ $('liveDate').textContent=new Intl.DateTimeFormat(locale,{timeZone,calendar:'gregory',year:'numeric',month:'long',day:'numeric',weekday:'long'}).format(now);
  $('profileNameDisplay').textContent=profile.name||'';
  $('avatar').style.display=profile.photo?'block':'none';
  $('avatarDefault').style.display=profile.photo?'none':'inline';
@@ -818,7 +830,8 @@ $('backupFile').onchange=()=>$('fileStatus').textContent=$('backupFile').files[0
 const before=render;render=function(){before();privacy();greet();};
 $('month').addEventListener('change',render);
 $('appLanguage').addEventListener('change',()=>{privacy();greet();});
-render();setInterval(greet,60000);
+$('home').insertBefore($('homeControls'),document.querySelector('#home .hero'));
+render();setInterval(greet,1000);
 })();
 </script>
 </body>
