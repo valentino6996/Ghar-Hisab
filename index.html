@@ -73,7 +73,8 @@ main > .grid {
 #languageToggle{width:50px;height:30px;border-radius:7px;margin:0;padding:0 5px;background:#152b32;border:1px solid #2dd4bf;color:white;font-size:17px;display:flex;align-items:center;justify-content:center;gap:4px;line-height:1}
 #languageToggle,#languageMenu button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #languageToggle:focus:not(:focus-visible),#languageMenu button:focus:not(:focus-visible){outline:none;box-shadow:none}
-#languageToggle:active{background:#152b32;border-color:#2dd4bf;box-shadow:none}
+#languageToggle:active,#languageToggle[aria-expanded=true]{background:#164e45;border-color:#5eead4;box-shadow:none}
+#languageToggle[aria-expanded=false]:not(:focus-visible){background:#152b32;border-color:#2dd4bf;box-shadow:none;outline:none}
 #languageToggle:focus-visible,#languageMenu button:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px}
 #languageToggle::after{content:"";width:5px;height:5px;border-right:1.5px solid #2dd4bf;border-bottom:1.5px solid #2dd4bf;transform:rotate(45deg);margin-top:-3px}
 #languageToggle[aria-expanded=true]::after{transform:rotate(225deg);margin-top:3px}
@@ -728,12 +729,15 @@ const slot=$('languageSlot');
 const choices=[['ne','🇳🇵','नेपाली'],['en','🇬🇧','English'],['ja','🇯🇵','日本語']];
 const toggle=document.createElement('button');toggle.type='button';toggle.id='languageToggle';toggle.setAttribute('aria-label','Choose language');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','languageMenu');
 const menu=document.createElement('div');menu.id='languageMenu';menu.hidden=true;
-function closeMenu(){menu.hidden=true;toggle.setAttribute('aria-expanded','false');}
+function closeMenu(){menu.hidden=true;toggle.setAttribute('aria-expanded','false');if(slot.contains(document.activeElement))document.activeElement.blur();}
 function syncMenu(){toggle.textContent=choices.find(c=>c[0]===select.value)[1];menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===select.value)));}
 choices.forEach(([value,flag,name])=>{const b=document.createElement('button');b.type='button';b.dataset.lang=value;b.textContent=flag+'  '+name;b.onclick=e=>{select.value=value;select.dispatchEvent(new Event('change'));closeMenu();if(e.detail===0)toggle.focus();else{b.blur();toggle.blur();}};menu.append(b);});
 slot.append(toggle,menu);syncMenu();
-toggle.onclick=e=>{menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden));if(e.detail!==0)toggle.blur();};
-document.addEventListener('click',e=>{if(!slot.contains(e.target))closeMenu();});
+toggle.onclick=e=>{if(!menu.hidden){closeMenu();if(e.detail===0)toggle.focus();}else{menu.hidden=false;toggle.setAttribute('aria-expanded','true');if(e.detail!==0)toggle.blur();}};
+function outsideLanguage(e){if(!slot.contains(e.target))closeMenu();}
+document.addEventListener('pointerdown',outsideLanguage,true);
+document.addEventListener('touchstart',outsideLanguage,{capture:true,passive:true});
+document.addEventListener('click',outsideLanguage,true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){closeMenu();toggle.focus();}});
 select.addEventListener('change',syncMenu);
 
