@@ -70,8 +70,10 @@ main > .grid {
 #profileClock{display:block;font-size:11px;font-variant-numeric:tabular-nums}
 #languageSlot{align-self:flex-start;flex:none;position:relative;z-index:20}
 #appLanguage{display:none}
-#languageToggle{width:44px;height:44px;border-radius:50%;margin:0;padding:0;background:transparent;border:1px solid #475569;color:white;font-size:25px;display:grid;place-items:center}
-#languageMenu{position:absolute;right:0;top:52px;width:172px;background:#172033;border:1px solid #475569;border-radius:16px;padding:5px;box-shadow:0 12px 30px #0008}
+#languageToggle{width:50px;height:30px;border-radius:7px;margin:0;padding:0 5px;background:#152b32;border:1px solid #2dd4bf;color:white;font-size:17px;display:flex;align-items:center;justify-content:center;gap:4px;line-height:1}
+#languageToggle::after{content:"";width:5px;height:5px;border-right:1.5px solid #2dd4bf;border-bottom:1.5px solid #2dd4bf;transform:rotate(45deg);margin-top:-3px}
+#languageToggle[aria-expanded=true]::after{transform:rotate(225deg);margin-top:3px}
+#languageMenu{position:absolute;right:0;top:38px;width:172px;background:#172033;border:1px solid #475569;border-radius:16px;padding:5px;box-shadow:0 12px 30px #0008}
 #languageMenu[hidden]{display:none}
 #languageMenu button{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;color:#f8fafc;margin:0;padding:11px 9px;font-size:15px;border-radius:10px}
 #languageMenu button[aria-pressed=true]{background:#164e63;color:#ccfbf1}
