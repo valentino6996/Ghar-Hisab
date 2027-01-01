@@ -71,6 +71,10 @@ main > .grid {
 #languageSlot{align-self:flex-start;flex:none;position:relative;z-index:20}
 #appLanguage{display:none}
 #languageToggle{width:50px;height:30px;border-radius:7px;margin:0;padding:0 5px;background:#152b32;border:1px solid #2dd4bf;color:white;font-size:17px;display:flex;align-items:center;justify-content:center;gap:4px;line-height:1}
+#languageToggle,#languageMenu button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#languageToggle:focus:not(:focus-visible),#languageMenu button:focus:not(:focus-visible){outline:none;box-shadow:none}
+#languageToggle:active{background:#152b32;border-color:#2dd4bf;box-shadow:none}
+#languageToggle:focus-visible,#languageMenu button:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px}
 #languageToggle::after{content:"";width:5px;height:5px;border-right:1.5px solid #2dd4bf;border-bottom:1.5px solid #2dd4bf;transform:rotate(45deg);margin-top:-3px}
 #languageToggle[aria-expanded=true]::after{transform:rotate(225deg);margin-top:3px}
 #languageMenu{position:absolute;right:0;top:38px;width:172px;background:#172033;border:1px solid #475569;border-radius:16px;padding:5px;box-shadow:0 12px 30px #0008}
@@ -726,9 +730,9 @@ const toggle=document.createElement('button');toggle.type='button';toggle.id='la
 const menu=document.createElement('div');menu.id='languageMenu';menu.hidden=true;
 function closeMenu(){menu.hidden=true;toggle.setAttribute('aria-expanded','false');}
 function syncMenu(){toggle.textContent=choices.find(c=>c[0]===select.value)[1];menu.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===select.value)));}
-choices.forEach(([value,flag,name])=>{const b=document.createElement('button');b.type='button';b.dataset.lang=value;b.textContent=flag+'  '+name;b.onclick=()=>{select.value=value;select.dispatchEvent(new Event('change'));closeMenu();toggle.focus();};menu.append(b);});
+choices.forEach(([value,flag,name])=>{const b=document.createElement('button');b.type='button';b.dataset.lang=value;b.textContent=flag+'  '+name;b.onclick=e=>{select.value=value;select.dispatchEvent(new Event('change'));closeMenu();if(e.detail===0)toggle.focus();else{b.blur();toggle.blur();}};menu.append(b);});
 slot.append(toggle,menu);syncMenu();
-toggle.onclick=()=>{menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden));};
+toggle.onclick=e=>{menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden));if(e.detail!==0)toggle.blur();};
 document.addEventListener('click',e=>{if(!slot.contains(e.target))closeMenu();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){closeMenu();toggle.focus();}});
 select.addEventListener('change',syncMenu);
