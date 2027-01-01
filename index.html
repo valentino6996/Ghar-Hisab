@@ -259,12 +259,11 @@ $('month').value=today.slice(0,7);
 
 function currency(){return $('currency').value}
 function money(n){return (currency()==='JPY'?'¥':'रु ')+Number(n).toLocaleString('en-US')}
-function save(next){
+async function save(next,nextSettings=settings){
 if(!storageOK)return false;
 try{
 if(!window.cloudCanWrite())return false;
-records=next;
-return true;
+return await window.cloudCommit(next,nextSettings);
 }catch(e){alert('डाटा सेभ भएन।');return false}
 }
 function selected(){
@@ -339,7 +338,7 @@ ctx.fillText(money(sum),250,132);
 function history(){
 $('history').replaceChildren();
 const query=$('search').value.toLowerCase();
-const rows=selected().filter(r=>(r.note+' '+r.category).toLowerCase().includes(query)).sort((a,b)=>b.date.localeCompare(a.date));
+const rows=records.filter(r=>r.currency===currency()).filter(r=>(r.note+' '+r.category).toLowerCase().includes(query)).sort((a,b)=>b.date.localeCompare(a.date));
 rows.forEach(r=>{
 const div=document.createElement('div');
 div.className='entry';
@@ -367,7 +366,7 @@ const del=document.createElement('button');
 del.textContent='मेटाउने';
 del.className='danger';
 del.onclick=async()=>{
-if(await confirmDelete()&&save(records.filter(x=>x.id!==r.id))){
+if(await confirmDelete()&&await save(records.filter(x=>x.id!==r.id))){
 resetForm();render();
 }
 };
@@ -385,7 +384,7 @@ $('date').value=localToday();
 $('formTitle').textContent='नयाँ हिसाब';
 }
 
-$('form').onsubmit=e=>{
+$('form').onsubmit=async e=>{
 e.preventDefault();
 const amount=Number($('amount').value);
 if(!Number.isSafeInteger(amount)||amount<1)return;
@@ -399,7 +398,7 @@ amount,
 currency:currency()
 };
 const next=editing!==null?records.map(x=>x.id===editing?r:x):[...records,r];
-if(save(next)){
+if(await save(next)){
 $('month').value=r.date.slice(0,7);
 resetForm();
 render();
@@ -430,14 +429,14 @@ const s=settings[currency()]||{};
 $('budget').value=s.budget||'';
 $('goal').value=s.goal||'';
 }
-function saveGoals(){
+async function saveGoals(){
 const next={...settings,[currency()]:{
 budget:Math.max(0,Number($('budget').value)),
 goal:Math.max(0,Number($('goal').value))
 }};
 try{
 if(!window.cloudCanWrite())return;
-settings=next;
+if(!await save(records,next))return;
 render();
 alert(tr('लक्ष्य सेभ भयो।'));
 }catch(e){alert('सेभ भएन।')}
@@ -460,8 +459,7 @@ const file=$('backupFile').files[0]; if(!file){alert(tr('फाइल छान�
 if(!Array.isArray(data.records))throw Error();
 if(!data.records.every(r=>r&&r.id!=null&&typeof r.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&['income','expense'].includes(r.type)&&Number.isSafeInteger(r.amount)&&r.amount>0&&['JPY','NPR'].includes(r.currency)))throw Error();
 if(!confirm(tr('अहिलेको हिसाब ब्याकअपको हिसाबले बदल्ने हो?')))return;
-if(save(data.records)){
-settings=data.settings||{};
+if(await save(data.records,data.settings||{})){
 
 loadGoals();
 render();
@@ -832,7 +830,7 @@ document.querySelectorAll('[placeholder]').forEach(el=>{
 if(!el.dataset.originalPlaceholder)
 el.dataset.originalPlaceholder = el.placeholder;
 
-el.placeholder = translate(el.dataset.originalPlaceholder);
+const translated = translate(el.dataset.originalPlaceholder); if(el.placeholder!==translated)el.placeholder=translated;
 });
 }
 
@@ -1031,12 +1029,21 @@ import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmai
 import {getFirestore,doc,getDocFromServer,runTransaction} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 const app=initializeApp({apiKey:"AIzaSyC5MPFltu_XLfYqMrgTzgcVSQsrdlk3wd8",authDomain:"ghar-hisab-pro.firebaseapp.com",projectId:"ghar-hisab-pro",storageBucket:"ghar-hisab-pro.firebasestorage.app",messagingSenderId:"994590457483",appId:"1:994590457483:web:92c7225e26ae240155de8e"});
 const auth=getAuth(app),db=getFirestore(app);
-let ref=null,version=0,last='',busy=false,ready=false,epoch=0;
+let ref=null,version=0,last='',busy=false,ready=false,epoch=0,extraPayload={};
 const status=$('cloudStatus');
 const bar=document.createElement('div');bar.className='card';bar.innerHTML='<small id="cloudAccount"></small><p id="cloudSync"></p><button id="cloudSave">Sync now</button><button id="cloudImport" class="secondary">Import old local data</button><button id="cloudOut" class="secondary">Logout</button>';document.querySelector('main').prepend(bar);
 const sync=$('cloudSync');
 window.accountReset=async()=>{if(!auth.currentUser?.email)throw Error('No email');await sendPasswordResetEmail(auth,auth.currentUser.email);};
-const snapshot=()=>JSON.stringify({records,settings,profile:window.cloudProfile||{}});
+const snapshot=()=>JSON.stringify({...extraPayload,records,settings,profile:window.cloudProfile||{}});
+window.cloudCommit=async(next,nextSettings)=>{
+ if(!ready||busy)return false;
+ const target=ref,v=version,e=epoch,payload=JSON.stringify({...extraPayload,records:next,settings:nextSettings,profile:window.cloudProfile||{}});
+ if(new TextEncoder().encode(payload).length>850000){sync.textContent='Data too large. Download backup.';return false;}
+ busy=true;sync.textContent='Saving…';
+ try{await runTransaction(db,async tx=>{const d=await tx.get(target);if((d.data()?.version||0)!==v)throw Error('Cloud changed. Reload before saving.');tx.set(target,{payload,version:v+1},{merge:true});});
+ if(e!==epoch)return false;records=next;settings=nextSettings;version=v+1;last=payload;sync.textContent='Cloud saved ✓';return true;
+ }catch(err){error(err);alert(err.message||'Cloud save failed');return false;}finally{busy=false;}
+};
 window.cloudCanWrite=()=>ready&&!busy;
 function error(e){(ready?sync:status).textContent=e.message||String(e);}
 function action(id,fn){$(id).onclick=async()=>{try{await fn()}catch(e){error(e)}}}
@@ -1051,7 +1058,7 @@ async function push(){
  if(new TextEncoder().encode(payload).length>850000){sync.textContent='Data too large. Download backup.';return;}
  busy=true;const target=ref,v=version,e=epoch;
  try{
- await runTransaction(db,async tx=>{const d=await tx.get(target);if((d.data()?.version||0)!==v)throw Error('Cloud changed on another device. Download backup before reloading.');tx.set(target,{payload,version:v+1});});
+ await runTransaction(db,async tx=>{const d=await tx.get(target);if((d.data()?.version||0)!==v)throw Error('Cloud changed on another device. Download backup before reloading.');tx.set(target,{payload,version:v+1},{merge:true});});
  if(e===epoch){version=v+1;last=payload;sync.textContent='Cloud saved ✓';}
  }catch(err){error(err);throw err;}finally{busy=false;}
 }
@@ -1067,14 +1074,14 @@ action('cloudImport',async()=>{
 });
 onAuthStateChanged(auth,async user=>{
  const e=++epoch;ready=false;ref=null;document.body.classList.remove('cloudReady');$('cloudGate').hidden=true;$('startupLoader').hidden=false;
- records=[];settings={};window.cloudProfile={};resetForm();loadGoals();render();
+ extraPayload={};records=[];settings={};window.cloudProfile={};resetForm();loadGoals();render();
  if(!user){$('startupLoader').hidden=true;$('cloudGate').hidden=false;status.textContent='Login to continue';return;}
  status.textContent='Loading cloud data…';
  try{
  const target=doc(db,'users',user.uid,'data','account');const d=await getDocFromServer(target);if(e!==epoch)return;
  const data=d.exists()?JSON.parse(d.data().payload):{records:[],settings:{},profile:{}};
  if(!Array.isArray(data.records))throw Error('Invalid cloud data');
- records=data.records;settings=data.settings||{};window.cloudProfile=data.profile||{};version=d.data()?.version||0;ref=target;last=snapshot();ready=true;
+ extraPayload={...data};records=data.records.map(r=>({...r,currency:r.currency||'JPY',category:r.category||(r.type==='income'?'तलब':'अन्य')}));settings=data.settings||{};window.cloudProfile=data.profile||{};version=d.data()?.version||0;ref=target;last=snapshot();ready=true;
  $('cloudAccount').textContent=user.email||user.uid;sync.textContent='Cloud loaded ✓';$('cloudGate').hidden=true;$('startupLoader').hidden=true;document.body.classList.add('cloudReady');loadGoals();show('home');
  }catch(err){$('startupLoader').hidden=true;$('cloudGate').hidden=false;error(err);}
 });
