@@ -1121,5 +1121,40 @@ const token=await getToken(messaging,{vapidKey:key,serviceWorkerRegistration:reg
 if(!token)throw Error('No registration token returned.');
 tokenBox.value=token;tokenBox.hidden=false;status.textContent='Ready for Firebase test message. Keep token private.';
 }catch(e){status.textContent=e.message;}};
-</script></body>
+</script>
+  <script>
+(function(){
+  const original = document.getElementById('pushEnable');
+  if(!original) return;
+
+  const test = document.createElement('button');
+  test.type = 'button';
+  test.textContent = 'Local Notification Test';
+  test.className = 'secondary';
+
+  original.after(test);
+
+  test.onclick = async function(){
+    try {
+      const permission = await Notification.requestPermission();
+
+      if(permission !== 'granted'){
+        throw new Error('Permission denied');
+      }
+
+      const reg = await navigator.serviceWorker.ready;
+
+      await reg.showNotification('घर हिसाब प्रो', {
+        body: 'Notification test successful!',
+        icon: './icon-192.png'
+      });
+
+      alert('Local notification sent');
+    } catch(e){
+      alert('Notification error: ' + e.message);
+    }
+  };
+})();
+</script>
+</body>
 </html>
