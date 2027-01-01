@@ -941,7 +941,9 @@ document.addEventListener('touchend',async()=>{
  busy=true;status.hidden=false;status.textContent='Refreshing…';
  try{
  if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update().catch(()=>{});}
- }finally{location.reload();}
+ const url = new URL(location.href);
+url.searchParams.set('_refresh', Date.now());
+location.replace(url.href);
 });
 })();
 </script>
