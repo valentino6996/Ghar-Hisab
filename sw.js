@@ -1,77 +1,117 @@
-const nameV='ghar-hisab-offline-v5';
-const indexURL=new URL('index.html',self.registration.scope).href;
-const sdk='https://www.gstatic.com/firebasejs/11.10.0/';
+const nameV = 'ghar-hisab-offline-v6';
+const scope = self.registration.scope;
+const indexURL = new URL('index.html', scope).href;
+const sdk = 'https://www.gstatic.com/firebasejs/11.10.0/';
 
-self.addEventListener('install',event=>event.waitUntil((async()=>{
- const cache=await caches.open(nameV);
- const files=[
-  indexURL,
-  ...['app','auth','firestore','messaging']
-  .map(x=>sdk+'firebase-'+x+'.js')
- ];
+const assets = [
+  'icon-192.png',
+  'icon-180.png',
+  'icon-512.png',
+  'manifest.json'
+].map(file => new URL(file, scope).href);
 
- await cache.addAll(files.map(url=>
-  new Request(url,{cache:'reload',mode:'cors'})
- ));
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(nameV);
 
- await self.skipWaiting();
-})()));
+    const files = [
+      indexURL,
+      ...['app', 'auth', 'firestore', 'messaging']
+        .map(x => sdk + 'firebase-' + x + '.js')
+    ];
 
-self.addEventListener('activate',event=>event.waitUntil((async()=>{
- await self.clients.claim();
+    await cache.addAll(files.map(url =>
+      new Request(url, {
+        cache: 'reload',
+        mode: 'cors'
+      })
+    ));
 
- for(const k of await caches.keys()){
-  if(k.startsWith('ghar-hisab-offline-')&&k!==nameV){
-   await caches.delete(k);
-  }
- }
-})()));
+    await Promise.allSettled(
+      assets.map(url =>
+        cache.add(new Request(url, {
+          cache: 'reload'
+        }))
+      )
+    );
 
-self.addEventListener('fetch',event=>{
- const r=event.request;
- if(r.method!=='GET')return;
-
- if(r.url.startsWith(sdk)){
-  event.respondWith((async()=>{
-   const c=await caches.open(nameV);
-   const hit=await c.match(r.url);
-
-   if(hit)return hit;
-
-   const res=await fetch(r);
-   if(res.ok)await c.put(r.url,res.clone());
-
-   return res;
+    await self.skipWaiting();
   })());
-  return;
- }
+});
 
- const url=new URL(r.url);
- url.search='';
- url.hash='';
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    await self.clients.claim();
 
- if(r.mode!=='navigate'||
- ![indexURL,self.registration.scope].includes(url.href))return;
+    for (const key of await caches.keys()) {
+      if (
+        key.startsWith('ghar-hisab-offline-') &&
+        key !== nameV
+      ) {
+        await caches.delete(key);
+      }
+    }
+  })());
+});
 
- event.respondWith((async()=>{
-  const c=await caches.open(nameV);
+self.addEventListener('fetch', event => {
+  const r = event.request;
 
-  try{
-   const res=await fetch(r,{
-    cache:'no-store',
-    signal:AbortSignal.timeout(5000)
-   });
+  if (r.method !== 'GET') return;
 
-   if(res.ok&&!res.redirected&&
-   res.headers.get('content-type')?.includes('text/html')){
-    await c.put(indexURL,res.clone());
-    return res;
-   }
+  const url = new URL(r.url);
+  url.search = '';
+  url.hash = '';
 
-   return (await c.match(indexURL))||res;
+  if (
+    r.url.startsWith(sdk) ||
+    assets.includes(url.href)
+  ) {
+    event.respondWith((async () => {
+      const cache = await caches.open(nameV);
+      const key = r.url.startsWith(sdk)
+        ? r.url : url.href;
 
-  }catch{
-   return (await c.match(indexURL))||Response.error();
+      const hit = await cache.match(key);
+      if (hit) return hit;
+
+      const res = await fetch(r);
+      if (res.ok) {
+        await cache.put(key, res.clone());
+      }
+      return res;
+    })());
+    return;
   }
- })());
+
+  if (
+    r.mode !== 'navigate' ||
+    ![indexURL, scope].includes(url.href)
+  ) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(nameV);
+
+    try {
+      const res = await fetch(r, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(5000)
+      });
+
+      if (
+        res.ok &&
+        !res.redirected &&
+        res.headers.get('content-type')
+          ?.includes('text/html')
+      ) {
+        await cache.put(indexURL, res.clone());
+        return res;
+      }
+
+      return (await cache.match(indexURL)) || res;
+    } catch {
+      return (await cache.match(indexURL)) ||
+        Response.error();
+    }
+  })());
 });
