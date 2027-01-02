@@ -1052,16 +1052,17 @@ const key='ghLocalGuestV2', session='ghLocalGuestActive';
 let active=false, extra={};
 const status=$('cloudStatus');
 const bar=document.createElement('div');bar.className='card';bar.hidden=true;bar.innerHTML='<small>Guest • This device only</small><p id="guestStatus">Saved locally</p><button type="button" id="guestLogout" class="secondary">Logout</button>';
-function attach(){const target=$('prefCloud');if(target&&!bar.isConnected)target.append(bar);const cloud=$('cloudAccount');if(cloud)cloud.parentElement.hidden=active;}
+function attach(){const target=$('prefCloud');if(target&&!bar.isConnected)target.append(bar);const cloud=$('cloudAccount');if(cloud)cloud.parentElement.hidden=active||!window.registeredAccountReady;}
 function persist(next=records,prefs=settings){localStorage.setItem(key,JSON.stringify({...extra,records:next,settings:prefs,profile:window.cloudProfile||{}}));}
-function open(){try{const raw=localStorage.getItem(key);const data=raw?JSON.parse(raw):{records:[],settings:{},profile:{}};if(!Array.isArray(data.records))throw Error('Invalid guest data. Restore a backup.');localStorage.setItem(session,'1');extra=data;records=data.records;settings=data.settings||{};window.cloudProfile=data.profile||{};active=true;window.localGuestActive=true;attach();bar.hidden=false;$('cloudGate').hidden=true;$('startupLoader').hidden=true;document.body.classList.add('cloudReady');loadGoals();show('home');render();}catch(e){status.textContent=e.message;}}
+function open(){try{const raw=localStorage.getItem(key);const data=raw?JSON.parse(raw):{records:[],settings:{},profile:{}};if(!Array.isArray(data.records))throw Error('Invalid guest data. Restore a backup.');localStorage.setItem(session,'1');extra=data;records=data.records;settings=data.settings||{};window.cloudProfile=data.profile||{};active=true;window.localGuestActive=true;attach();bar.hidden=false;$('cloudGate').hidden=true;$('startupLoader').hidden=true;document.body.classList.add('cloudReady');loadGoals();show('home');render();window.syncGuest?.();}catch(e){status.textContent=e.message;}}
 function close(){try{persist();localStorage.removeItem(session);}catch(e){$('guestStatus').textContent=e.message;return;}active=false;window.localGuestActive=false;bar.hidden=true;document.body.classList.remove('cloudReady');records=[];settings={};window.cloudProfile={};resetForm();loadGoals();render();$('preferencesPanel').hidden=true;$('cloudGate').hidden=false;$('startupLoader').hidden=true;status.textContent='Login to continue';attach();}
 bar.querySelector('button').onclick=close;
-window.guestCommit=async(next,prefs)=>{try{persist(next,prefs);records=next;settings=prefs;$('guestStatus').textContent='Saved locally';return true;}catch(e){$('guestStatus').textContent=e.message;return false;}};
+window.guestCommit=async(next,prefs)=>{try{persist(next,prefs);records=next;settings=prefs;$('guestStatus').textContent='Saved locally';window.syncGuest?.();return true;}catch(e){$('guestStatus').textContent=e.message;return false;}};
 window.cloudCanWrite=()=>active;window.cloudCommit=window.guestCommit;
 $('cloudGuest').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();open();},true);
 window.addEventListener('pagehide',()=>{if(active)try{persist()}catch(e){}});
-document.addEventListener('DOMContentLoaded',()=>{attach();if(localStorage.getItem(session)==='1')open();else if(!navigator.onLine&&!document.body.classList.contains('cloudReady')){$('startupLoader').hidden=true;$('cloudGate').hidden=false;status.textContent='Offline • Guest login available';}});
+(()=>{attach();if(localStorage.getItem(session)==='1')open();else if(!navigator.onLine&&!document.body.classList.contains('cloudReady')){$('startupLoader').hidden=true;$('cloudGate').hidden=false;status.textContent='Offline • Guest login available';}})();
+document.addEventListener('DOMContentLoaded',attach);
 setTimeout(()=>{if(!active&&!document.body.classList.contains('cloudReady')&&!$('startupLoader').hidden){$('startupLoader').hidden=true;$('cloudGate').hidden=false;status.textContent='Guest login available';}},4000);
 })();
 </script>
@@ -1071,6 +1072,33 @@ import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmai
 import {getFirestore,doc,getDocFromServer,runTransaction} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 const app=initializeApp({apiKey:"AIzaSyC5MPFltu_XLfYqMrgTzgcVSQsrdlk3wd8",authDomain:"ghar-hisab-pro.firebaseapp.com",projectId:"ghar-hisab-pro",storageBucket:"ghar-hisab-pro.firebasestorage.app",messagingSenderId:"994590457483",appId:"1:994590457483:web:92c7225e26ae240155de8e"});
 const auth=getAuth(app),db=getFirestore(app);
+let guestBusy=false;
+window.syncGuest=async()=>{
+ if(!window.localGuestActive||!navigator.onLine||guestBusy)return;
+ guestBusy=true;
+ try{
+ await auth.authStateReady();
+ if(auth.currentUser&&!auth.currentUser.isAnonymous){$('guestStatus').textContent='Saved locally • Sign out of email account to sync guest';return;}
+ const user=auth.currentUser||(await signInAnonymously(auth)).user;
+ const raw=localStorage.getItem('ghLocalGuestV2');if(!raw)return;
+ const target=doc(db,'users',user.uid,'data','guest');
+ const marker='ghGuestSync:'+user.uid;
+ const previous=localStorage.getItem(marker);
+ await runTransaction(db,async tx=>{
+ const remote=await tx.get(target);
+ const old=remote.data()?.payload;
+ if(old===raw)return;
+ if(old&&old!==previous)throw Error('Guest cloud conflict • Download backup');
+ tx.set(target,{payload:raw},{merge:true});
+ });
+ localStorage.setItem(marker,raw);
+ if(window.localGuestActive)$('guestStatus').textContent=localStorage.getItem('ghLocalGuestV2')===raw?'Synced ✓':'Pending sync';
+ }catch(e){if(window.localGuestActive)$('guestStatus').textContent='Saved locally • '+(e.message||'Sync pending');}
+ finally{guestBusy=false;}
+};
+window.addEventListener('online',()=>window.syncGuest());
+setInterval(()=>{if(window.localGuestActive&&navigator.onLine){const u=auth.currentUser;if(!u||!u.isAnonymous||localStorage.getItem('ghGuestSync:'+u.uid)!==localStorage.getItem('ghLocalGuestV2'))window.syncGuest();}},5000);
+
 let ref=null,version=0,last='',busy=false,ready=false,epoch=0,extraPayload={};
 const status=$('cloudStatus');
 const bar=document.createElement('div');bar.className='card';bar.innerHTML='<small id="cloudAccount"></small><p id="cloudSync"></p><button id="cloudSave">Sync now</button><button id="cloudImport" class="secondary">Import old local data</button><button id="cloudOut" class="secondary">Logout</button>';document.getElementById('prefCloud').append(bar);bar.hidden=!!window.localGuestActive;
@@ -1091,10 +1119,10 @@ function error(e){(ready?sync:status).textContent=e.message||String(e);}
 function action(id,fn){$(id).onclick=async()=>{try{if(!navigator.onLine&&['cloudLogin','cloudSignup','cloudGoogle','cloudGuest','cloudReset'].includes(id))throw Error('Internet required. Please connect and try again.');await fn()}catch(e){error(e)}}}
 const email=()=>$('cloudEmail').value.trim(),password=()=>$('cloudPassword').value;
 action('cloudLogin',()=>signInWithEmailAndPassword(auth,email(),password()));
-action('cloudSignup',()=>createUserWithEmailAndPassword(auth,email(),password()));
+action('cloudSignup',async()=>{if(!email()||password().length<6)throw Error('Enter a valid email and a password of at least 6 characters.');await createUserWithEmailAndPassword(auth,email(),password());});
 action('cloudGoogle',()=>signInWithPopup(auth,new GoogleAuthProvider()));
-action('cloudGuest',()=>signInAnonymously(auth));
-action('cloudReset',async()=>{await sendPasswordResetEmail(auth,email());status.textContent='Password reset email requested.'});
+// Guest button is handled by the local-first guest controller.
+action('cloudReset',async()=>{if(!email())throw Error('Enter your email address first.');await sendPasswordResetEmail(auth,email());status.textContent='Password reset email requested.'});
 async function push(){
  if(window.localGuestActive||!ready||busy)return;
  const payload=snapshot();persist(payload);if(payload===last){sync.textContent=navigator.onLine?'Synced ✓':'Offline • Saved locally';return;}if(!navigator.onLine){sync.textContent='Offline • Pending sync';return;}sync.textContent='Syncing…';
@@ -1110,20 +1138,20 @@ action('cloudOut',async()=>{if(busy)throw Error('Sync in progress. Try again.');
 action('cloudImport',async()=>{
  if(!ready||busy)return;
  if(records.length||Object.keys(settings).length||version!==0)throw Error('Import only into a new empty account. Use backup restore if needed.');
- const old=JSON.parse(localStorage.getItem(KEY)||'[]'),oldSettings=JSON.parse(localStorage.getItem(SETTINGS)||'{}');
+ const guest=JSON.parse(localStorage.getItem('ghLocalGuestV2')||'null');const old=guest?.records?.length?guest.records:JSON.parse(localStorage.getItem(KEY)||'[]'),oldSettings=guest?.records?.length?(guest.settings||{}):JSON.parse(localStorage.getItem(SETTINGS)||'{}');
  if(!Array.isArray(old))throw Error('Invalid local data');
  if(!confirm('Import '+old.length+' old transactions into this account?'))return;
  records=old.map(r=>({...r,currency:r.currency||'JPY',category:r.category||(r.type==='income'?'तलब':'अन्य')}));settings=oldSettings;loadGoals();render();await push();
 });
 function openAccount(user,data,v,base){
- extraPayload={...data};records=data.records.map(r=>({...r,currency:r.currency||'JPY',category:r.category||(r.type==='income'?'तलब':'अन्य')}));settings=data.settings||{};window.cloudProfile=data.profile||{};version=v;last=base??snapshot();ref=doc(db,'users',user.uid,'data','account');ready=true;persist();
+ extraPayload={...data};records=data.records.map(r=>({...r,currency:r.currency||'JPY',category:r.category||(r.type==='income'?'तलब':'अन्य')}));settings=data.settings||{};window.cloudProfile=data.profile||{};version=v;last=base??snapshot();ref=doc(db,'users',user.uid,'data','account');ready=true;window.registeredAccountReady=true;bar.hidden=false;persist();
  $('cloudAccount').textContent=user.email||user.uid;sync.textContent=navigator.onLine?'Ready':'Offline • Saved locally';$('cloudGate').hidden=true;$('startupLoader').hidden=true;document.body.classList.add('cloudReady');loadGoals();show('home');
 }
 onAuthStateChanged(auth,async user=>{
  if(window.localGuestActive)return;
- const e=++epoch;ready=false;ref=null;accountKey=null;document.body.classList.remove('cloudReady');$('cloudGate').hidden=true;$('startupLoader').hidden=false;
+ const e=++epoch;ready=false;window.registeredAccountReady=false;bar.hidden=true;ref=null;accountKey=null;document.body.classList.remove('cloudReady');$('cloudGate').hidden=true;$('startupLoader').hidden=false;
  extraPayload={};records=[];settings={};window.cloudProfile={};resetForm();loadGoals();render();
- if(!user){$('startupLoader').hidden=true;$('cloudGate').hidden=false;status.textContent='Login to continue';return;}
+ if(!user||user.isAnonymous){$('startupLoader').hidden=true;$('cloudGate').hidden=false;status.textContent='Login to continue';return;}
  accountKey='ghOfflineV1:'+user.uid;let cached=null;
  try{cached=JSON.parse(localStorage.getItem(accountKey)||'null');if(cached){openAccount(user,JSON.parse(cached.payload),cached.version,cached.last);if(cached.payload!==cached.last){push().catch(()=>{});return;}}}catch(err){error(err);return;}
  if(!navigator.onLine){if(!cached){$('startupLoader').hidden=true;$('cloudGate').hidden=false;status.textContent='Connect once to download account data.';}return;}
