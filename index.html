@@ -1115,11 +1115,21 @@ window.cloudCommit=async(next,nextSettings)=>{
  try{persist(payload);records=next;settings=nextSettings;sync.textContent=navigator.onLine?'Saved locally • Pending sync':'Offline • Saved locally';push().catch(()=>{});return true;}catch(err){error(err);return false;}
 };
 window.cloudCanWrite=()=>window.localGuestActive||ready;
-function error(e){(ready?sync:status).textContent=e.message||String(e);}
-function action(id,fn){$(id).onclick=async()=>{try{if(!navigator.onLine&&['cloudLogin','cloudSignup','cloudGoogle','cloudGuest','cloudReset'].includes(id))throw Error('Internet required. Please connect and try again.');await fn()}catch(e){error(e)}}}
+function error(e,actionId){
+ const messages={'auth/wrong-password':'Incorrect password. Please try again.','auth/invalid-credential':'Incorrect email or password. Please try again.','auth/user-not-found':'Incorrect email or password. Please try again.','auth/email-already-in-use':'This email already has an account. Please log in.','auth/invalid-email':'Please enter a valid email address.','auth/weak-password':'Password must contain at least 6 characters.','auth/operation-not-allowed':'Email/password registration is not enabled in Firebase.','auth/network-request-failed':'Network error. Please check your internet connection.','auth/too-many-requests':'Too many attempts. Please try again later.'};
+ const target=actionId?status:(ready?sync:status);
+ target.textContent=messages[e.code]||e.message||String(e);
+}
+function action(id,fn){$(id).onclick=async()=>{try{if(!navigator.onLine&&['cloudLogin','cloudSignup','cloudGoogle','cloudGuest','cloudReset'].includes(id))throw Error('Internet required. Please connect and try again.');await fn()}catch(e){error(e,id)}}}
 const email=()=>$('cloudEmail').value.trim(),password=()=>$('cloudPassword').value;
 action('cloudLogin',()=>signInWithEmailAndPassword(auth,email(),password()));
-action('cloudSignup',async()=>{if(!email()||password().length<6)throw Error('Enter a valid email and a password of at least 6 characters.');await createUserWithEmailAndPassword(auth,email(),password());});
+action('cloudSignup',async()=>{
+ if(!$('cloudEmail').validity.valid||!email())throw Error('Please enter a valid email address.');
+ if(password().length<6)throw Error('Password must contain at least 6 characters.');
+ status.textContent='Creating account…';
+ await createUserWithEmailAndPassword(auth,email(),password());
+ status.textContent='Account created successfully.';
+});
 action('cloudGoogle',()=>signInWithPopup(auth,new GoogleAuthProvider()));
 // Guest button is handled by the local-first guest controller.
 action('cloudReset',async()=>{if(!email())throw Error('Enter your email address first.');await sendPasswordResetEmail(auth,email());status.textContent='Password reset email requested.'});
