@@ -1153,7 +1153,7 @@ $('resetSubmit').onclick=async()=>{
  catch(e){msg.textContent=e.code==='auth/user-not-found'?neutral:'Could not request reset. '+(e.code||'Try again.');}
  finally{btn.disabled=false;}
 };
-action('cloudGoogle',()=>signInWithPopup(auth,new GoogleAuthProvider()));
+action('cloudGoogle',()=>{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});return signInWithPopup(auth,provider);});
 // Guest button is handled by the local-first guest controller.
 
 async function push(){
