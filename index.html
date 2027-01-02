@@ -1075,14 +1075,49 @@ action('cloudSignup',()=>createUserWithEmailAndPassword(auth,email(),password())
 action('cloudGoogle',()=>signInWithPopup(auth,new GoogleAuthProvider()));
 action('cloudGuest',()=>signInAnonymously(auth));
 action('cloudReset',async()=>{await sendPasswordResetEmail(auth,email());status.textContent='Password reset email requested.'});
+function mergeAdditions(base,local,cloud){
+ const b=JSON.parse(base),l=JSON.parse(local),r=JSON.parse(cloud);
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const conflict=()=>{throw Error('Conflicting changes. Saved locally. Download backup before resolving.')};
+ if(!same({...b,records:[]},{...l,records:[]})||!Array.isArray(r.records))conflict();
+ const map=rows=>{const m=new Map(rows.map(x=>[x.id,x]));if(m.size!==rows.length||m.has(undefined)||m.has(null))conflict();return m};
+ const old=map(b.records),mine=map(l.records),theirs=map(r.records);
+ for(const [id,row] of old)if(!same(row,mine.get(id)))conflict();
+ for(const [id,row] of mine)if(!old.has(id)){
+  if(!theirs.has(id))r.records.push(row);
+  else if(!same(row,theirs.get(id)))conflict();
+ }
+ return JSON.stringify(r);
+}
 async function push(){
  if(!ready||busy)return;
  const payload=snapshot();persist(payload);if(payload===last){sync.textContent=navigator.onLine?'Synced ✓':'Offline • Saved locally';return;}if(!navigator.onLine){sync.textContent='Offline • Pending sync';return;}sync.textContent='Syncing…';
  if(new TextEncoder().encode(payload).length>850000){sync.textContent='Data too large. Download backup.';return;}
  busy=true;const target=ref,v=version,e=epoch;
  try{
- await runTransaction(db,async tx=>{const d=await tx.get(target);if((d.data()?.version||0)!==v)throw Error('Cloud changed on another device. Download backup before reloading.');tx.set(target,{payload,version:v+1},{merge:true});});
- if(e===epoch){version=v+1;last=payload;persist();sync.textContent=snapshot()===last?'Synced ✓':'Pending sync';}
+ const base=last;
+ const result=await runTransaction(db,async tx=>{
+  const d=await tx.get(target),remote=d.data(),rev=remote?.version||0;
+  let body=payload;
+  if(rev!==v){
+   if(remote?.payload===payload)return {body,rev};
+   if(!remote||rev<v)throw Error('Cloud conflict. Keep local backup.');
+   body=mergeAdditions(base,payload,remote.payload);
+   if(body===remote.payload)return {body,rev};
+  }
+  if(new TextEncoder().encode(body).length>850000)throw Error('Data too large. Download backup.');
+  tx.set(target,{payload:body,version:rev+1},{merge:true});
+  return {body,rev:rev+1};
+ });
+ if(e===epoch){
+  if(result.body!==payload){
+   if(snapshot()!==payload){sync.textContent='Pending sync';return;}
+   const data=JSON.parse(result.body);
+   extraPayload={...data};records=data.records;settings=data.settings;window.cloudProfile=data.profile;
+   loadGoals();render();
+  }
+  version=result.rev;last=result.body;persist();sync.textContent=snapshot()===last?'Synced ✓':'Pending sync';
+ }
  }catch(err){error(err);throw err;}finally{busy=false;}
 }
 action('cloudSave',push);
@@ -1106,11 +1141,16 @@ onAuthStateChanged(auth,async user=>{
  accountKey='ghOfflineV1:'+user.uid;let cached=null;
  try{cached=JSON.parse(localStorage.getItem(accountKey)||'null');if(cached){openAccount(user,JSON.parse(cached.payload),cached.version,cached.last);if(cached.payload!==cached.last){push().catch(()=>{});return;}}}catch(err){error(err);return;}
  if(!navigator.onLine){if(!cached){$('startupLoader').hidden=true;$('cloudGate').hidden=false;status.textContent='Connect once to download account data.';}return;}
- try{const d=await getDocFromServer(doc(db,'users',user.uid,'data','account'));if(e!==epoch|| (ready&&snapshot()!==last))return;const data=d.exists()?JSON.parse(d.data().payload):{records:[],settings:{},profile:{}};if(!Array.isArray(data.records))throw Error('Invalid cloud data');openAccount(user,data,d.data()?.version||0);}
+ try{const d=await getDocFromServer(doc(db,'users',user.uid,'data','account'));if(e!==epoch|| (ready&&(snapshot()!==last||busy||(d.data()?.version||0)<version)))return;const data=d.exists()?JSON.parse(d.data().payload):{records:[],settings:{},profile:{}};if(!Array.isArray(data.records))throw Error('Invalid cloud data');openAccount(user,data,d.data()?.version||0);}
  catch(err){if(!ready){$('startupLoader').hidden=true;$('cloudGate').hidden=false;}error(err);}
 });
 setInterval(()=>{if(ready&&!busy&&snapshot()!==last)push().catch(()=>{});},3000);
-window.addEventListener('online',()=>push().catch(()=>{}));window.addEventListener('offline',()=>{if(ready)sync.textContent='Offline • Saved locally';});
+function resumeSync(){
+ if(ready&&snapshot()!==last)push().catch(()=>{});
+}
+window.addEventListener('pageshow',resumeSync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeSync()});
+window.addEventListener('online',()=>{if(!ready&&auth.currentUser)location.reload();else resumeSync()});window.addEventListener('offline',()=>{if(ready)sync.textContent=snapshot()===last?'Offline • Saved locally':'Offline • Pending sync';});
 window.addEventListener('pagehide',()=>{if(ready)try{persist()}catch(e){}});
 </script>
 <style>
