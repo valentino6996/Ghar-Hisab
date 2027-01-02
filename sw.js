@@ -1,7 +1,77 @@
-const CACHE = 'ghar-hisab-offline-v5';
-const INDEX = new URL('./index.html', self.registration.scope).href;
-async function freshPage(){const url=new URL(INDEX);url.searchParams.set('_update',Date.now());const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('Network error');return response;}
-self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.put(INDEX,await freshPage());await self.skipWaiting();})()));
-self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith('ghar-hisab-offline-')&&key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim();})()));
-self.addEventListener('fetch',event=>{const request=event.request;if(request.method!=='GET'||!request.url.startsWith(self.registration.scope))return;event.respondWith((async()=>{const cache=await caches.open(CACHE);const navigation=request.mode==='navigate';const key=navigation?INDEX:request;try{const response=navigation?await freshPage():await fetch(request,{cache:'no-store'});if(!response.ok){if(response.status<500)return response;throw Error('Network error');}if(!response.redirected && !/no-store|private/i.test(response.headers.get('Cache-Control')||''))await cache.put(key,response.clone()).catch(()=>{});return response;}catch(e){return await cache.match(key)||Response.error();}})());});
-try{importScripts('https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js','https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js');firebase.initializeApp({apiKey:"AIzaSyC5MPFltu_XLfYqMrgTzgcVSQsrdlk3wd8",authDomain:"ghar-hisab-pro.firebaseapp.com",projectId:"ghar-hisab-pro",storageBucket:"ghar-hisab-pro.firebasestorage.app",messagingSenderId:"994590457483",appId:"1:994590457483:web:92c7225e26ae240155de8e"});firebase.messaging();}catch(e){console.error('Push setup failed',e);}
+const nameV='ghar-hisab-offline-v5';
+const indexURL=new URL('index.html',self.registration.scope).href;
+const sdk='https://www.gstatic.com/firebasejs/11.10.0/';
+
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(nameV);
+ const files=[
+  indexURL,
+  ...['app','auth','firestore','messaging']
+  .map(x=>sdk+'firebase-'+x+'.js')
+ ];
+
+ await cache.addAll(files.map(url=>
+  new Request(url,{cache:'reload',mode:'cors'})
+ ));
+
+ await self.skipWaiting();
+})()));
+
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ await self.clients.claim();
+
+ for(const k of await caches.keys()){
+  if(k.startsWith('ghar-hisab-offline-')&&k!==nameV){
+   await caches.delete(k);
+  }
+ }
+})()));
+
+self.addEventListener('fetch',event=>{
+ const r=event.request;
+ if(r.method!=='GET')return;
+
+ if(r.url.startsWith(sdk)){
+  event.respondWith((async()=>{
+   const c=await caches.open(nameV);
+   const hit=await c.match(r.url);
+
+   if(hit)return hit;
+
+   const res=await fetch(r);
+   if(res.ok)await c.put(r.url,res.clone());
+
+   return res;
+  })());
+  return;
+ }
+
+ const url=new URL(r.url);
+ url.search='';
+ url.hash='';
+
+ if(r.mode!=='navigate'||
+ ![indexURL,self.registration.scope].includes(url.href))return;
+
+ event.respondWith((async()=>{
+  const c=await caches.open(nameV);
+
+  try{
+   const res=await fetch(r,{
+    cache:'no-store',
+    signal:AbortSignal.timeout(5000)
+   });
+
+   if(res.ok&&!res.redirected&&
+   res.headers.get('content-type')?.includes('text/html')){
+    await c.put(indexURL,res.clone());
+    return res;
+   }
+
+   return (await c.match(indexURL))||res;
+
+  }catch{
+   return (await c.match(indexURL))||Response.error();
+  }
+ })());
+});
