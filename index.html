@@ -239,6 +239,32 @@ body.light #brandHeader #quickTools #openPrefs{background:transparent}
 </nav>
 
 <script>
+// Local PDF export: no print dialog, network request or external library.
+function downloadReportPDF(root, filename){
+  const pages=[], W=1000,H=1414, M=64; let c,g,y;
+  function page(){c=document.createElement('canvas');c.width=W;c.height=H;g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#123047';g.font='bold 34px sans-serif';g.fillText('Ghar Hisab Pro',M,70);g.font='20px sans-serif';g.fillText(String(pages.length+1),W-M-30,70);y=110;pages.push(c);}
+  function line(s,size=23,bold=false,color='#172b3a'){
+    g.font=(bold?'bold ':'')+size+'px sans-serif';let chunks=[],part='';
+    for(const word of String(s).split(/\s+/)){let next=part?part+' '+word:word;if(g.measureText(next).width>W-2*M&&part){chunks.push(part);part=word;}else part=next;while(g.measureText(part).width>W-2*M){let a=Array.from(part),k=1;while(k<a.length&&g.measureText(a.slice(0,k+1).join('')).width<=W-2*M)k++;chunks.push(a.slice(0,k).join(''));part=a.slice(k).join('');}}if(part)chunks.push(part);
+    for(const t of chunks){if(y+size+12>H-M)page();g.font=(bold?'bold ':'')+size+'px sans-serif';g.fillStyle=color;g.fillText(t,M,y+size);y+=size+12;}
+  }
+  page();
+  for(const e of root.children){if(e.matches('button'))continue;
+    if(e.matches('.rSummary')){for(const d of e.children)line(d.innerText.replace(/\n/g,'  '),27,true);}
+    else if(e.querySelector('.reportGraph')){line(e.querySelector('h2').innerText,27,true);if(y+250>H-M)page();const groups=e.querySelectorAll('.reportGroup'),step=(W-2*M)/Math.max(1,groups.length);let i=0;for(const group of groups){const x=M+i++*step;let j=0;for(const bar of group.querySelectorAll('.reportColumn')){const h=150*(parseFloat(bar.style.height)||0)/100;g.fillStyle=j?'#e66b81':'#159b91';g.fillRect(x+15+j*35,y+155-h,28,h);j++;}g.fillStyle='#172b3a';g.font='19px sans-serif';g.fillText(group.querySelector('small').innerText,x+5,y+185); }y+=205;for(const group of groups){line(group.querySelector('small').innerText+'  '+Array.from(group.querySelectorAll('.reportColumn'),b=>b.title).join('  '),20);}}
+    else if(e.matches('.reportPanel')){for(const d of e.children)line(d.innerText.replace(/\n/g,'  '),23,d.matches('.reportCatHead'));}
+    else if(e.querySelector('table')){for(const r of e.querySelectorAll('tr'))line(Array.from(r.cells,t=>t.innerText).join('  |  '),21);}
+    else line(e.innerText.replace(/\n/g,'  '),e.matches('h2')?29:23,e.matches('h2'));
+  }
+  const enc=new TextEncoder(),parts=[],offsets=[0];let pos=0;function add(v){const b=typeof v==='string'?enc.encode(v):v;parts.push(b);pos+=b.length;}function obj(n,s){offsets[n]=pos;add(n+' 0 obj\n');add(s);add('\nendobj\n');}
+  add('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>');
+  pages.forEach((p,i)=>{const n=3+i*3,raw=atob(p.toDataURL('image/jpeg',0.85).split(',')[1]),bytes=Uint8Array.from(raw,ch=>ch.charCodeAt(0));obj(n,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im '+(n+1)+' 0 R >> >> /Contents '+(n+2)+' 0 R >>');offsets[n+1]=pos;add((n+1)+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+W+' /Height '+H+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n');add(bytes);add('\nendstream\nendobj\n');const stream='q 595 0 0 842 0 0 cm /Im Do Q';obj(n+2,'<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');p.width=p.height=1;});
+  const xref=pos;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');for(let i=1;i<offsets.length;i++)add(String(offsets[i]).padStart(10,'0')+' 00000 n \n');add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  const url=URL.createObjectURL(new Blob(parts,{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
+}
+</script>
+
+<script>
 const $=id=>document.getElementById(id);
 const KEY='gharHisab';
 const SETTINGS='gharHisabSettings';
@@ -651,7 +677,7 @@ render();
     `;
 
     document.getElementById('printMonthlyReport')
-      .onclick = () => window.print();
+      .onclick = () => downloadReportPDF(reportBox, "ghar-hisab-report.pdf");
   }
 
   const style = document.createElement('style');
@@ -1038,7 +1064,7 @@ const cats=new Map();rows.filter(r=>r.type==='expense').forEach(r=>cats.set(r.ca
 box.append(el('h2',label('हिसाबको विवरण','Transactions','取引明細')));
 rows.forEach(r=>{const line=el('div','','rLine'),left=el('span',r.date+' · '+tr(r.category)+(r.note?' · '+r.note:'')),right=el('span',(r.type==='income'?'+':'−')+fmt(r.amount),r.type==='income'?'green':'red');line.append(left,right);box.append(line);});
 if(!rows.length)box.append(el('p',label('हिसाब छैन','No transactions','取引なし')));
-const print=el('button',label('रिपोर्ट PDF डाउनलोड','Save PDF','PDF保存'));print.onclick=()=>window.print();box.append(print);
+const print=el('button',label('रिपोर्ट PDF डाउनलोड','Save PDF','PDF保存'));print.onclick=()=>downloadReportPDF(box, "ghar-hisab-"+m+"-"+date+"-"+$('rCurrency').value+".pdf");box.append(print);
 };
 controls.querySelectorAll('[data-rmode]').forEach(b=>b.onclick=()=>{mode.value=b.dataset.rmode;report();});
 $('rDate').onchange=$('rCurrency').onchange=report;
