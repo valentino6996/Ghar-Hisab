@@ -823,6 +823,8 @@ o.value = o.textContent;
 });
 
 window.tr=translate;
+const scopedLabels = {"Daily": {"en": "Daily", "ne": "दैनिक", "ja": "日別", "vi": "Hằng ngày"}, "Weekly": {"en": "Weekly", "ne": "साप्ताहिक", "ja": "週別", "vi": "Hằng tuần"}, "Monthly": {"en": "Monthly", "ne": "मासिक", "ja": "月別", "vi": "Hằng tháng"}, "Yearly": {"en": "Yearly", "ne": "वार्षिक", "ja": "年別", "vi": "Hằng năm"}, "Settings": {"en": "Settings", "ne": "सेटिङ्स", "ja": "設定", "vi": "Cài đặt"}, "Profile": {"en": "Profile", "ne": "प्रोफाइल", "ja": "プロフィール", "vi": "Hồ sơ"}, "Profile settings": {"en": "Profile settings", "ne": "प्रोफाइल सेटिङ्स", "ja": "プロフィール設定", "vi": "Cài đặt hồ sơ"}, "Preferences": {"en": "Preferences", "ne": "प्राथमिकताहरू", "ja": "環境設定", "vi": "Tùy chọn"}, "Language": {"en": "Language", "ne": "भाषा", "ja": "言語", "vi": "Ngôn ngữ"}, "Appearance": {"en": "Appearance", "ne": "देखावट", "ja": "外観", "vi": "Giao diện"}, "Dark": {"en": "Dark", "ne": "गाढा", "ja": "ダーク", "vi": "Tối"}, "Light": {"en": "Light", "ne": "उज्यालो", "ja": "ライト", "vi": "Sáng"}, "Notifications": {"en": "Notifications", "ne": "सूचनाहरू", "ja": "通知", "vi": "Thông báo"}, "Security": {"en": "Security", "ne": "सुरक्षा", "ja": "セキュリティ", "vi": "Bảo mật"}, "Password reset email": {"en": "Password reset email", "ne": "पासवर्ड रिसेट इमेल", "ja": "パスワード再設定メール", "vi": "Email đặt lại mật khẩu"}, "Data & backup": {"en": "Data & backup", "ne": "डाटा र ब्याकअप", "ja": "データとバックアップ", "vi": "Dữ liệu và sao lưu"}, "Download backup": {"en": "Download backup", "ne": "ब्याकअप डाउनलोड", "ja": "バックアップをダウンロード", "vi": "Tải bản sao lưu"}, "Save": {"en": "Save", "ne": "सेभ गर्नुहोस्", "ja": "保存", "vi": "Lưu"}, "REMINDERS": {"en": "REMINDERS", "ne": "सम्झनाहरू", "ja": "リマインダー", "vi": "NHẮC NHỞ"}, "Salary Reminder": {"en": "Salary Reminder", "ne": "तलबको सम्झना", "ja": "給料リマインダー", "vi": "Nhắc ngày lương"}, "Salary date": {"en": "Salary date", "ne": "तलबको मिति", "ja": "給料日", "vi": "Ngày nhận lương"}, "Reminder time": {"en": "Reminder time", "ne": "सम्झाउने समय", "ja": "通知時刻", "vi": "Giờ nhắc"}, "Daily Accounting": {"en": "Daily Accounting", "ne": "दैनिक हिसाब", "ja": "毎日の家計簿", "vi": "Ghi chép hằng ngày"}, "Budget Alert": {"en": "Budget Alert", "ne": "बजेट चेतावनी", "ja": "予算アラート", "vi": "Cảnh báo ngân sách"}, "When budget is exceeded": {"en": "When budget is exceeded", "ne": "बजेट नाघेमा", "ja": "予算超過時", "vi": "Khi vượt ngân sách"}, "In-app notifications only": {"en": "In-app notifications only", "ne": "एपभित्रका सूचना मात्र", "ja": "アプリ内通知のみ", "vi": "Chỉ thông báo trong ứng dụng"}, "No current reminders.": {"en": "No current reminders.", "ne": "अहिले कुनै सम्झना छैन।", "ja": "現在リマインダーはありません。", "vi": "Hiện không có lời nhắc."}, "Salary day — record your salary.": {"en": "Salary day — record your salary.", "ne": "तलबको दिन — तलबको हिसाब राख्नुहोस्।", "ja": "給料日です。給料を記録してください。", "vi": "Ngày nhận lương — hãy ghi lại tiền lương."}, "Daily reminder — record today’s accounts.": {"en": "Daily reminder — record today’s accounts.", "ne": "दैनिक सम्झना — आजको हिसाब राख्नुहोस्।", "ja": "今日の家計を記録してください。", "vi": "Nhắc hằng ngày — hãy ghi chép hôm nay."}, "Monthly budget exceeded.": {"en": "Monthly budget exceeded.", "ne": "मासिक बजेट नाघ्यो।", "ja": "月間予算を超えました。", "vi": "Đã vượt ngân sách tháng."}, "Report date": {"en": "Report date", "ne": "रिपोर्टको मिति", "ja": "レポート日付", "vi": "Ngày báo cáo"}, "Report currency": {"en": "Report currency", "ne": "रिपोर्टको मुद्रा", "ja": "レポート通貨", "vi": "Tiền tệ báo cáo"}, "Back": {"en": "Back", "ne": "पछाडि", "ja": "戻る", "vi": "Quay lại"}};
+function scopedLanguage(source){const key=source.trim();const row=scopedLabels[key];if(row)return source.replace(key,row[lang]||row.en);const budget=key.match(/^(JPY|NPR): Monthly budget exceeded\.$/);if(budget)return budget[1]+': '+scopedLabels['Monthly budget exceeded.'][lang];return translate(source);}
 function applyLanguage(){
 document.documentElement.lang = lang;
  const brandTitles={ne:'घर हिसाब प्रो',en:'Home Finance Pro',ja:'家計簿プロ',vi:'Sổ chi tiêu Pro'};
@@ -841,13 +843,14 @@ const previous = originals.get(node);
 const source = previous && node.nodeValue === previous.output
 ? previous.source : node.nodeValue;
 
-const output = translate(source);
+const output = p.closest('#preferencesPanel,#noticePanel,#reports') ? scopedLanguage(source) : translate(source);
 originals.set(node,{source,output});
 
 if(node.nodeValue !== output)
 node.nodeValue = output;
 }
 
+document.querySelectorAll('#reports [aria-label],#preferencesPanel [aria-label],#noticePanel [aria-label]').forEach(el=>{const original=el.dataset.originalAria||el.getAttribute('aria-label');el.dataset.originalAria=original;const value=scopedLanguage(original);if(el.getAttribute('aria-label')!==value)el.setAttribute('aria-label',value);});
 document.querySelectorAll('[placeholder]').forEach(el=>{
 if(el.closest('#cloudGate'))return;
 if(!el.dataset.originalPlaceholder)
